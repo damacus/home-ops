@@ -55,6 +55,7 @@ spec:
               tag: sha-3bbd6ba3c8644373745e19571781a1700923cd27@sha256:e47d546ba969b9a3d685c567be6f9fe6e7c18ab0ee859cdf53bb31ce6e90d6bd
             env:
               BOX_PUBLIC_ORIGIN: https://boxes.ironstone.casa
+              BOX_UPLOAD_ORIGIN: https://boxes.ironstone.casa:9443
               BOX_S3_BUCKET: cinc-boxes
               BOX_S3_ENDPOINT: http://rustfs.storage.svc.cluster.local:9000
               DATABASE_URL:
