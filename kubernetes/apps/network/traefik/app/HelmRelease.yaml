@@ -62,6 +62,20 @@ spec:
               namespace: network
           mode: Terminate
 
+        box-upload:
+          port: 9443
+          protocol: HTTPS
+          hostname: boxes.ironstone.casa
+          namespacePolicy:
+            from: Selector
+            selector:
+              matchLabels:
+                kubernetes.io/metadata.name: dev
+          certificateRefs:
+            - name: ironstone-casa-production-tls
+              namespace: network
+          mode: Terminate
+
     gatewayClass:
       enabled: true
       name: traefik
@@ -73,6 +87,7 @@ spec:
         expose:
           default: false
       web:
+        asDefault: true
         port: 8000
         expose:
           default: true
@@ -86,6 +101,7 @@ spec:
               scheme: https
               permanent: true
       websecure:
+        asDefault: true
         port: 8443
         expose:
           default: true
@@ -93,6 +109,19 @@ spec:
         protocol: TCP
         http3:
           enabled: true
+
+      box-upload:
+        port: 9443
+        exposedPort: 9443
+        expose:
+          default: true
+        protocol: TCP
+        transport:
+          respondingTimeouts:
+            readTimeout: 35m
+        observability:
+          # This entrypoint serves single-use upload links.
+          accessLogs: false
 
     # Service configuration
     service:

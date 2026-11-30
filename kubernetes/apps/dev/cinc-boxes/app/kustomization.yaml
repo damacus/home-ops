@@ -4,5 +4,6 @@ kind: Kustomization
 resources:
 - helmrelease.yaml
 - httproute.yaml
+- upload-route.yaml
 - pdb.yaml
 - externalsecret.yaml

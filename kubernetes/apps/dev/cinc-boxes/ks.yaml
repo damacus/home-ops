@@ -12,6 +12,7 @@ spec:
   dependsOn:
   - name: cinc-boxes-db
   - name: cinc-boxes-buckets
+  - name: traefik
   sourceRef:
     kind: GitRepository
     name: home-kubernetes
