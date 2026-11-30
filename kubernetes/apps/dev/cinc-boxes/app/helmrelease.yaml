@@ -23,6 +23,8 @@ spec:
       retries: 3
   values:
     defaultPodOptions:
+      nodeSelector:
+        kubernetes.io/arch: arm64
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true

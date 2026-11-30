@@ -9,6 +9,13 @@ spec:
   path: ./kubernetes/apps/dev/cinc-boxes-db/app
   prune: true
   wait: true
+  healthCheckExprs:
+  - apiVersion: postgresql.cnpg.io/v1
+    kind: Cluster
+    current: >-
+      status.conditions.exists(e,
+        e.type == 'Ready' &&
+        e.status == 'True')
   dependsOn:
   - name: cloudnative-pg
   - name: openebs
