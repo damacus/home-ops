@@ -1,0 +1,90 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: cinc-boxes
+  namespace: dev
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: app-template
+      version: 5.3.0
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: cinc-boxes
+    controllers:
+      app:
+        type: deployment
+        replicas: 3
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          labels:
+            app.kubernetes.io/part-of: cinc-boxes
+        containers:
+          app:
+            image:
+              repository: ghcr.io/damacus/cinc-boxes
+              tag: sha-809b0721f139bf35b4894ef8b2fbd920af130dbd@sha256:c3bf60461ad66cbd76c5be6bb045c10a50951dcdd0c2cd569f75ef2630766d33
+            env:
+              BOX_PUBLIC_ORIGIN: https://boxes.ironstone.casa
+              BOX_S3_BUCKET: cinc-boxes
+              BOX_S3_ENDPOINT: http://rustfs.storage.svc.cluster.local:9000
+              DATABASE_URL:
+                valueFrom:
+                  secretKeyRef:
+                    name: cinc-boxes-db-app
+                    key: uri
+            envFrom:
+            - secretRef:
+                name: cinc-boxes-runtime
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                - ALL
+            resources:
+              requests:
+                cpu: 100m
+                memory: 128Mi
+            probes:
+              liveness: &health
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: 4174
+              readiness: *health
+    service:
+      app:
+        controller: app
+        ports:
+          http:
+            port: 4174
