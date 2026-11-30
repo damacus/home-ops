@@ -16,3 +16,4 @@ resources:
   - ./rustfs-ssd-iam/ks.yaml
   - ./litellm-buckets/ks.yaml
   - ./honcho-buckets/ks.yaml
+  - ./cinc-boxes-buckets/ks.yaml

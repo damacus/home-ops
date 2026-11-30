@@ -19,3 +19,5 @@ resources:
   - ./honcho/ks.yaml
   - ./unifi-mcp/ks.yaml
   - ./grounded-docs/ks.yaml
+  - ./cinc-boxes/ks.yaml
+  - ./cinc-boxes-db/ks.yaml
