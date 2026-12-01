@@ -75,10 +75,10 @@ spec:
           resources:
             requests:
               cpu: 100m
-              memory: 256Mi
+              memory: 1Gi
             limits:
               cpu: "2"
-              memory: 1Gi
+              memory: 3Gi
           startupProbe:
             httpGet:
               path: /health/live
