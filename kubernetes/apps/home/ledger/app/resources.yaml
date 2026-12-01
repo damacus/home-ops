@@ -78,12 +78,17 @@ spec:
               path: /healthz
               port: http
           volumeMounts:
+            - name: sqlite-tmp
+              mountPath: /tmp
             - name: data
               mountPath: /data
             - name: credential
               mountPath: /run/ledger
               readOnly: true
       volumes:
+        - name: sqlite-tmp
+          emptyDir:
+            sizeLimit: 256Mi
         - name: data
           persistentVolumeClaim:
             claimName: ledger-data
