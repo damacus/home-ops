@@ -687,7 +687,7 @@
         "spec": {
           "id": 8,
           "title": "Application logs",
-          "description": "Filter structured events by severity or keep All to include unclassified messages. Log contains searches the original event.",
+          "description": "Filter structured logs and timestamped text logs by severity. All includes unclassified messages. Log contains searches the original event.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -704,7 +704,7 @@
                         "name": "loki"
                       },
                       "spec": {
-                        "expr": "{namespace=~\"${namespace:regex}\",app=~\"${app:regex}\",pod=~\"${pod:regex}\",container=~\"${container:regex}\"} |= ${search:doublequote} | json app_message=\"message\" | line_format `{{ if .app_message }}{{ .app_message }}{{ else }}{{ __line__ }}{{ end }}` | json severity=\"severity_text\", event_body=\"body\", request_name=`attributes[\"otel.name\"]`, status=`attributes[\"http.response.status_code\"]`, duration_ms=`attributes[\"medtracker.duration_ms\"]` | severity=~\"(?i)${severity:regex}\" | line_format `{{ if .severity }}{{ .severity }}  {{ end }}{{ if and .request_name .status }}{{ .request_name }}  {{ .status }}{{ if .duration_ms }}  {{ printf \"%.2f\" (float64 .duration_ms) }} ms{{ end }}{{ else if .event_body }}{{ .event_body }}{{ else }}{{ __line__ }}{{ end }}` | drop __error__, __error_details__",
+                        "expr": "{namespace=~\"${namespace:regex}\",app=~\"${app:regex}\",pod=~\"${pod:regex}\",container=~\"${container:regex}\"} |= ${search:doublequote} | json app_message=\"message\" | line_format `{{ $message := __line__ }}{{ if .app_message }}{{ $message = .app_message }}{{ end }}{{ regexReplaceAll \"\\\\x1b\\\\[[0-9;]*m\" $message \"\" }}` | json severity=\"severity_text\", event_body=\"body\", request_name=`attributes[\"otel.name\"]`, status=`attributes[\"http.response.status_code\"]`, duration_ms=`attributes[\"medtracker.duration_ms\"]` | regexp `(?i)^(?:[0-9]{4}-[0-9]{2}-[0-9]{2}T\\S+\\s+)?(?P<text_severity>TRACE|DEBUG|INFO|WARN|ERROR|FATAL)(?:\\s|:|$)` | label_format severity=`{{ if .severity }}{{ .severity }}{{ else }}{{ .text_severity }}{{ end }}` | severity=~\"(?i)${severity:regex}\" | line_format `{{ if and .severity (not .text_severity) }}{{ .severity }}  {{ end }}{{ if and .request_name .status }}{{ .request_name }}  {{ .status }}{{ if .duration_ms }}  {{ printf \"%.2f\" (float64 .duration_ms) }} ms{{ end }}{{ else if .event_body }}{{ .event_body }}{{ else }}{{ __line__ }}{{ end }}` | drop __error__, __error_details__",
                         "queryType": "range",
                         "editorMode": "code"
                       }
