@@ -666,7 +666,7 @@
         "spec": {
           "id": 8,
           "title": "Application logs",
-          "description": "Use Log contains for a case-sensitive text filter. Clear it to see all lines.",
+          "description": "Search the original log content with Log contains. The display shows the application message and summarises structured HTTP requests. Open the query in Explore to inspect the original event.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -683,7 +683,7 @@
                         "name": "loki"
                       },
                       "spec": {
-                        "expr": "{namespace=~\"${namespace:regex}\",app=~\"${app:regex}\",pod=~\"${pod:regex}\",container=~\"${container:regex}\"} |= ${search:doublequote}",
+                        "expr": "{namespace=~\"${namespace:regex}\",app=~\"${app:regex}\",pod=~\"${pod:regex}\",container=~\"${container:regex}\"} |= ${search:doublequote} | json app_message=\"message\" | line_format `{{ if .app_message }}{{ .app_message }}{{ else }}{{ __line__ }}{{ end }}` | json severity=\"severity_text\", event_body=\"body\", request_name=`attributes[\"otel.name\"]`, status=`attributes[\"http.response.status_code\"]`, duration_ms=`attributes[\"medtracker.duration_ms\"]` | line_format `{{ if .severity }}{{ .severity }}  {{ end }}{{ if and .request_name .status }}{{ .request_name }}  {{ .status }}{{ if .duration_ms }}  {{ printf \"%.2f\" (float64 .duration_ms) }} ms{{ end }}{{ else if .event_body }}{{ .event_body }}{{ else }}{{ __line__ }}{{ end }}` | drop __error__, __error_details__",
                         "queryType": "range",
                         "editorMode": "code"
                       }
