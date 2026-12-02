@@ -1,0 +1,833 @@
+{
+  "apiVersion": "dashboard.grafana.app/v2",
+  "kind": "Dashboard",
+  "metadata": {
+    "name": "app-incidents"
+  },
+  "spec": {
+    "title": "App Incidents",
+    "description": "Correlate container metrics with logs from the same namespace, app and incident window. Pod choices come from Loki, so containers that emitted no logs may be absent.",
+    "tags": [
+      "kubernetes",
+      "incidents"
+    ],
+    "editable": true,
+    "cursorSync": "Crosshair",
+    "preload": false,
+    "annotations": [],
+    "links": [],
+    "timeSettings": {
+      "from": "now-1h",
+      "to": "now",
+      "timezone": "browser",
+      "autoRefresh": "",
+      "autoRefreshIntervals": [
+        "30s",
+        "1m",
+        "5m"
+      ],
+      "hideTimepicker": false,
+      "fiscalYearStartMonth": 0
+    },
+    "variables": [
+      {
+        "kind": "QueryVariable",
+        "spec": {
+          "name": "namespace",
+          "label": "Namespace",
+          "current": {
+            "text": "home",
+            "value": "home"
+          },
+          "query": {
+            "kind": "DataQuery",
+            "group": "loki",
+            "version": "v0",
+            "datasource": {
+              "name": "loki"
+            },
+            "spec": {
+              "type": 1,
+              "label": "namespace",
+              "stream": "",
+              "refId": "LokiVariableQueryEditor-VariableQuery"
+            }
+          },
+          "hide": "dontHide",
+          "refresh": "onTimeRangeChanged",
+          "sort": "alphabeticalAsc",
+          "skipUrlSync": false,
+          "regex": "",
+          "options": [],
+          "multi": false,
+          "includeAll": false,
+          "allowCustomValue": false
+        }
+      },
+      {
+        "kind": "QueryVariable",
+        "spec": {
+          "name": "app",
+          "label": "App",
+          "current": {
+            "text": "med-tracker",
+            "value": "med-tracker"
+          },
+          "query": {
+            "kind": "DataQuery",
+            "group": "loki",
+            "version": "v0",
+            "datasource": {
+              "name": "loki"
+            },
+            "spec": {
+              "type": 1,
+              "label": "app",
+              "stream": "{namespace=~\"${namespace:regex}\"}",
+              "refId": "LokiVariableQueryEditor-VariableQuery"
+            }
+          },
+          "hide": "dontHide",
+          "refresh": "onTimeRangeChanged",
+          "sort": "alphabeticalAsc",
+          "skipUrlSync": false,
+          "regex": "",
+          "options": [],
+          "multi": false,
+          "includeAll": false,
+          "allowCustomValue": false
+        }
+      },
+      {
+        "kind": "QueryVariable",
+        "spec": {
+          "name": "pod",
+          "label": "Pod",
+          "current": {
+            "text": "All",
+            "value": [
+              "$__all"
+            ]
+          },
+          "query": {
+            "kind": "DataQuery",
+            "group": "loki",
+            "version": "v0",
+            "datasource": {
+              "name": "loki"
+            },
+            "spec": {
+              "type": 1,
+              "label": "pod",
+              "stream": "{namespace=~\"${namespace:regex}\",app=~\"${app:regex}\"}",
+              "refId": "LokiVariableQueryEditor-VariableQuery"
+            }
+          },
+          "hide": "dontHide",
+          "refresh": "onTimeRangeChanged",
+          "sort": "alphabeticalAsc",
+          "skipUrlSync": false,
+          "regex": "",
+          "options": [],
+          "multi": true,
+          "includeAll": true,
+          "allowCustomValue": false
+        }
+      },
+      {
+        "kind": "QueryVariable",
+        "spec": {
+          "name": "container",
+          "label": "Container",
+          "current": {
+            "text": "All",
+            "value": [
+              "$__all"
+            ]
+          },
+          "query": {
+            "kind": "DataQuery",
+            "group": "loki",
+            "version": "v0",
+            "datasource": {
+              "name": "loki"
+            },
+            "spec": {
+              "type": 1,
+              "label": "container",
+              "stream": "{namespace=~\"${namespace:regex}\",app=~\"${app:regex}\",pod=~\"${pod:regex}\"}",
+              "refId": "LokiVariableQueryEditor-VariableQuery"
+            }
+          },
+          "hide": "dontHide",
+          "refresh": "onTimeRangeChanged",
+          "sort": "alphabeticalAsc",
+          "skipUrlSync": false,
+          "regex": "",
+          "options": [],
+          "multi": true,
+          "includeAll": true,
+          "allowCustomValue": false
+        }
+      },
+      {
+        "kind": "TextVariable",
+        "spec": {
+          "name": "search",
+          "label": "Log contains",
+          "query": "",
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "hide": "dontHide",
+          "skipUrlSync": false
+        }
+      }
+    ],
+    "elements": {
+      "memory": {
+        "kind": "Panel",
+        "spec": {
+          "id": 1,
+          "title": "Memory and limits",
+          "description": "Container working set and configured memory limits.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "expr": "max by (pod, container) (container_memory_working_set_bytes{namespace=~\"${namespace:regex}\",pod=~\"${pod:regex}\",container=~\"${container:regex}\",container!=\"\",container!=\"POD\"})",
+                        "legendFormat": "{{pod}} / {{container}}",
+                        "range": true,
+                        "instant": false,
+                        "editorMode": "code"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "expr": "max by (pod, container) (kube_pod_container_resource_limits{namespace=~\"${namespace:regex}\",pod=~\"${pod:regex}\",container=~\"${container:regex}\",container!=\"\",container!=\"POD\",resource=\"memory\",unit=\"byte\"} > 0)",
+                        "legendFormat": "{{pod}} / {{container}} limit",
+                        "range": true,
+                        "instant": false,
+                        "editorMode": "code"
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.3.2",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "bytes",
+                  "min": 0
+                },
+                "overrides": []
+              },
+              "options": {
+                "legend": {
+                  "showLegend": true,
+                  "displayMode": "list",
+                  "placement": "bottom"
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              }
+            }
+          }
+        }
+      },
+      "cpu": {
+        "kind": "Panel",
+        "spec": {
+          "id": 2,
+          "title": "CPU usage",
+          "description": "CPU cores used per container.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "expr": "max by (pod, container) (rate(container_cpu_usage_seconds_total{namespace=~\"${namespace:regex}\",pod=~\"${pod:regex}\",container=~\"${container:regex}\",container!=\"\",container!=\"POD\"}[$__rate_interval]))",
+                        "legendFormat": "{{pod}} / {{container}}",
+                        "range": true,
+                        "instant": false,
+                        "editorMode": "code"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.3.2",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "cores",
+                  "min": 0
+                },
+                "overrides": []
+              },
+              "options": {
+                "legend": {
+                  "showLegend": true,
+                  "displayMode": "list",
+                  "placement": "bottom"
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              }
+            }
+          }
+        }
+      },
+      "restarts": {
+        "kind": "Panel",
+        "spec": {
+          "id": 3,
+          "title": "Restarts in the last 5 minutes",
+          "description": "Estimated restarts per container over a rolling five-minute window.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "expr": "max by (pod, container) (increase(kube_pod_container_status_restarts_total{namespace=~\"${namespace:regex}\",pod=~\"${pod:regex}\",container=~\"${container:regex}\",container!=\"\",container!=\"POD\"}[5m]))",
+                        "legendFormat": "{{pod}} / {{container}}",
+                        "range": true,
+                        "instant": false,
+                        "editorMode": "code"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.3.2",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "short",
+                  "min": 0
+                },
+                "overrides": []
+              },
+              "options": {
+                "legend": {
+                  "showLegend": true,
+                  "displayMode": "list",
+                  "placement": "bottom"
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              }
+            }
+          }
+        }
+      },
+      "throttling": {
+        "kind": "Panel",
+        "spec": {
+          "id": 4,
+          "title": "CPU throttling",
+          "description": "Percentage of CPU scheduling periods in which the container was throttled.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "expr": "100 * max by (pod, container) (rate(container_cpu_cfs_throttled_periods_total{namespace=~\"${namespace:regex}\",pod=~\"${pod:regex}\",container=~\"${container:regex}\",container!=\"\",container!=\"POD\"}[$__rate_interval])) / (max by (pod, container) (rate(container_cpu_cfs_periods_total{namespace=~\"${namespace:regex}\",pod=~\"${pod:regex}\",container=~\"${container:regex}\",container!=\"\",container!=\"POD\"}[$__rate_interval])) > 0)",
+                        "legendFormat": "{{pod}} / {{container}}",
+                        "range": true,
+                        "instant": false,
+                        "editorMode": "code"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.3.2",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percent",
+                  "min": 0
+                },
+                "overrides": []
+              },
+              "options": {
+                "legend": {
+                  "showLegend": true,
+                  "displayMode": "list",
+                  "placement": "bottom"
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              }
+            }
+          }
+        }
+      },
+      "readiness": {
+        "kind": "Panel",
+        "spec": {
+          "id": 5,
+          "title": "Container readiness",
+          "description": "1 means ready and 0 means unready. Gaps indicate missing samples.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "expr": "max by (pod, container) (kube_pod_container_status_ready{namespace=~\"${namespace:regex}\",pod=~\"${pod:regex}\",container=~\"${container:regex}\",container!=\"\",container!=\"POD\"})",
+                        "legendFormat": "{{pod}} / {{container}}",
+                        "range": true,
+                        "instant": false,
+                        "editorMode": "code"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.3.2",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "short",
+                  "min": 0
+                },
+                "overrides": []
+              },
+              "options": {
+                "legend": {
+                  "showLegend": true,
+                  "displayMode": "list",
+                  "placement": "bottom"
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              }
+            }
+          }
+        }
+      },
+      "oom": {
+        "kind": "Panel",
+        "spec": {
+          "id": 6,
+          "title": "Last termination was OOMKilled",
+          "description": "Shows reported termination state. Compare with restarts to locate the incident.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "expr": "max by (pod, container) (kube_pod_container_status_last_terminated_reason{namespace=~\"${namespace:regex}\",pod=~\"${pod:regex}\",container=~\"${container:regex}\",container!=\"\",container!=\"POD\",reason=\"OOMKilled\"} == 1)",
+                        "legendFormat": "{{pod}} / {{container}}",
+                        "range": true,
+                        "instant": false,
+                        "editorMode": "code"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.3.2",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "short",
+                  "min": 0
+                },
+                "overrides": []
+              },
+              "options": {
+                "legend": {
+                  "showLegend": true,
+                  "displayMode": "list",
+                  "placement": "bottom"
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              }
+            }
+          }
+        }
+      },
+      "volume": {
+        "kind": "Panel",
+        "spec": {
+          "id": 7,
+          "title": "Log volume",
+          "description": "All log lines by pod over the selected interval.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "loki",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "loki"
+                      },
+                      "spec": {
+                        "expr": "sum by (pod) (count_over_time({namespace=~\"${namespace:regex}\",app=~\"${app:regex}\",pod=~\"${pod:regex}\",container=~\"${container:regex}\"}[$__auto]))",
+                        "queryType": "range",
+                        "editorMode": "code"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.3.2",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "short",
+                  "min": 0
+                },
+                "overrides": []
+              },
+              "options": {
+                "legend": {
+                  "showLegend": true,
+                  "displayMode": "list",
+                  "placement": "bottom"
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              }
+            }
+          }
+        }
+      },
+      "logs": {
+        "kind": "Panel",
+        "spec": {
+          "id": 8,
+          "title": "Application logs",
+          "description": "Use Log contains for a case-sensitive text filter. Clear it to see all lines.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "loki",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "loki"
+                      },
+                      "spec": {
+                        "expr": "{namespace=~\"${namespace:regex}\",app=~\"${app:regex}\",pod=~\"${pod:regex}\",container=~\"${container:regex}\"} |= ${search:doublequote}",
+                        "queryType": "range",
+                        "editorMode": "code"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "logs",
+            "version": "13.3.2",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "showTime": true,
+                "showCommonLabels": false,
+                "wrapLogMessage": true,
+                "enableLogDetails": true,
+                "sortOrder": "Descending"
+              }
+            }
+          }
+        }
+      }
+    },
+    "layout": {
+      "kind": "GridLayout",
+      "spec": {
+        "items": [
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 0,
+              "width": 12,
+              "height": 8,
+              "element": {
+                "kind": "ElementReference",
+                "name": "memory"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 12,
+              "y": 0,
+              "width": 12,
+              "height": 8,
+              "element": {
+                "kind": "ElementReference",
+                "name": "cpu"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 8,
+              "width": 12,
+              "height": 8,
+              "element": {
+                "kind": "ElementReference",
+                "name": "restarts"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 12,
+              "y": 8,
+              "width": 12,
+              "height": 8,
+              "element": {
+                "kind": "ElementReference",
+                "name": "throttling"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 16,
+              "width": 12,
+              "height": 8,
+              "element": {
+                "kind": "ElementReference",
+                "name": "readiness"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 12,
+              "y": 16,
+              "width": 12,
+              "height": 8,
+              "element": {
+                "kind": "ElementReference",
+                "name": "oom"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 24,
+              "width": 24,
+              "height": 7,
+              "element": {
+                "kind": "ElementReference",
+                "name": "volume"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 31,
+              "width": 24,
+              "height": 16,
+              "element": {
+                "kind": "ElementReference",
+                "name": "logs"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}
