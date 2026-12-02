@@ -52,7 +52,7 @@ spec:
           app:
             image:
               repository: ghcr.io/damacus/cinc-boxes
-              tag: sha-3bbd6ba3c8644373745e19571781a1700923cd27@sha256:e47d546ba969b9a3d685c567be6f9fe6e7c18ab0ee859cdf53bb31ce6e90d6bd
+              tag: sha-0133f9c1c33a035da9872c6a7ac5550a580ca1c6@sha256:3d288fe6533f2e66bc7237b79fa773a3bec9e6d69c1ced5a5b7ff7c03567c51b
             env:
               BOX_PUBLIC_ORIGIN: https://boxes.ironstone.casa
               BOX_UPLOAD_ORIGIN: https://boxes.ironstone.casa:9443
