@@ -1,0 +1,21 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cinc-boxes
+  namespace: flux-system
+spec:
+  targetNamespace: dev
+  path: ./kubernetes/apps/dev/cinc-boxes/app
+  prune: true
+  wait: true
+  dependsOn:
+  - name: cinc-boxes-db
+  - name: cinc-boxes-buckets
+  - name: traefik
+  sourceRef:
+    kind: GitRepository
+    name: home-kubernetes
+  interval: 30m
+  retryInterval: 1m
+  timeout: 15m

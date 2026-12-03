@@ -613,6 +613,11 @@ spec:
         projected:
           sources:
             - configMap:
+                name: app-incidents-dashboard
+                items:
+                  - key: app-incidents.json
+                    path: app-incidents.json
+            - configMap:
                 name: cilium-dashboard
                 items:
                   - key: cilium-dashboard.json

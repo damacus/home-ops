@@ -1,0 +1,93 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: cinc-boxes
+  namespace: dev
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: app-template
+      version: 5.3.0
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    defaultPodOptions:
+      nodeSelector:
+        kubernetes.io/arch: arm64
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: cinc-boxes
+    controllers:
+      app:
+        type: deployment
+        replicas: 3
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          labels:
+            app.kubernetes.io/part-of: cinc-boxes
+        containers:
+          app:
+            image:
+              repository: ghcr.io/damacus/cinc-boxes
+              tag: sha-0133f9c1c33a035da9872c6a7ac5550a580ca1c6@sha256:3d288fe6533f2e66bc7237b79fa773a3bec9e6d69c1ced5a5b7ff7c03567c51b
+            env:
+              BOX_PUBLIC_ORIGIN: https://boxes.ironstone.casa
+              BOX_UPLOAD_ORIGIN: https://boxes.ironstone.casa:9443
+              BOX_S3_BUCKET: cinc-boxes
+              BOX_S3_ENDPOINT: http://rustfs.storage.svc.cluster.local:9000
+              DATABASE_URL:
+                valueFrom:
+                  secretKeyRef:
+                    name: cinc-boxes-db-app
+                    key: uri
+            envFrom:
+            - secretRef:
+                name: cinc-boxes-runtime
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                - ALL
+            resources:
+              requests:
+                cpu: 100m
+                memory: 128Mi
+            probes:
+              liveness: &health
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: 4174
+              readiness: *health
+    service:
+      app:
+        controller: app
+        ports:
+          http:
+            port: 4174

@@ -1,0 +1,28 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cinc-boxes-db
+  namespace: flux-system
+spec:
+  targetNamespace: dev
+  path: ./kubernetes/apps/dev/cinc-boxes-db/app
+  prune: true
+  wait: true
+  healthCheckExprs:
+  - apiVersion: postgresql.cnpg.io/v1
+    kind: Cluster
+    current: >-
+      status.conditions.exists(e,
+        e.type == 'Ready' &&
+        e.status == 'True')
+  dependsOn:
+  - name: cloudnative-pg
+  - name: openebs
+  - name: cinc-boxes-buckets
+  sourceRef:
+    kind: GitRepository
+    name: home-kubernetes
+  interval: 30m
+  retryInterval: 1m
+  timeout: 15m
