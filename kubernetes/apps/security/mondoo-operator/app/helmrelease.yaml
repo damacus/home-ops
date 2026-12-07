@@ -22,6 +22,16 @@ spec:
     cleanupOnFail: true
     remediation:
       retries: 3
+  postRenderers:
+    - kustomize:
+        patches:
+          # The chart binds the scanner to a workload role it does not create.
+          - patch: |
+              $patch: delete
+              apiVersion: rbac.authorization.k8s.io/v1
+              kind: ClusterRoleBinding
+              metadata:
+                name: mondoo-operator-workload
   values:
     operator:
       createConfig: true
