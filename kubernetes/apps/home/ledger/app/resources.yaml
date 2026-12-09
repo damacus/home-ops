@@ -137,7 +137,8 @@ spec:
   podSelector:
     matchLabels:
       app: ledger
-  policyTypes: [Ingress]
+  policyTypes: [Ingress, Egress]
+  egress: []
   ingress:
     - from:
         - namespaceSelector:
