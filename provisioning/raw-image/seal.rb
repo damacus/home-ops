@@ -5,9 +5,9 @@ require 'fileutils'
 raise 'package service policy was not restored' if File.exist?('/usr/sbin/.kitchen-raw-image-policy-rc.d')
 raise 'NVMe hook is missing or not executable' unless File.executable?('/etc/initramfs-tools/scripts/local-premount/nvme-rescan')
 
-[['update-initramfs', '-u', '-k', 'all'], %w[apt-get clean]].each do |command|
-  abort "#{command.first} failed" unless system(*command)
-end
+# The helper mounts the supported ext4 root but does not expose its loop node to the chroot.
+abort 'update-initramfs failed' unless system({ 'FSTYPE' => 'ext4' }, 'update-initramfs', '-u', '-k', 'all')
+abort 'apt-get clean failed' unless system('apt-get', 'clean')
 FileUtils.rm_rf(Dir.glob('/var/lib/apt/lists/*'))
 FileUtils.rm_rf(%w[/var/lib/cloud/instance /var/lib/cloud/instances /var/lib/cloud/data /var/lib/cloud/sem])
 %w[/etc/machine-id /etc/hostname].each { |path| File.truncate(path, 0) }

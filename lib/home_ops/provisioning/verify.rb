@@ -113,6 +113,7 @@ module HomeOps
         if manifest&.fetch("board", nil) == "rock-5b-plus"
           wrapper = rock5b_initramfs_matches?(rootfs)
           check.call("boot_initramfs", wrapper, "U-Boot uInitrd wraps a generated and verified initramfs")
+          check.call("initramfs_ext4_tools", initramfs_includes_ext4_tools?(rootfs), "initramfs contains fsck, fsck.ext4 and e2fsck")
         end
         if manifest
           binary = root.call("usr/local/bin/k3s")
@@ -245,6 +246,19 @@ module HomeOps
           false
         end
         [matches, images.map { |image| File.basename(image) }.join(", ")]
+      end
+
+      def initramfs_includes_ext4_tools?(rootfs)
+        images = Dir.glob(File.join(rootfs, "boot/initrd.img-*"))
+        images.any? && images.all? do |image|
+          listing, status = Open3.capture2("lsinitramfs", image, err: File::NULL)
+          paths = listing.lines.map { |line| line.strip.delete_prefix("./") }
+          status.success? && %w[fsck fsck.ext4 e2fsck].all? do |tool|
+            paths.include?("usr/sbin/#{tool}") || paths.include?("sbin/#{tool}")
+          end
+        end
+      rescue Errno::ENOENT
+        false
       end
 
       def rock5b_initramfs_matches?(rootfs)
