@@ -83,6 +83,9 @@ module HomeOps
           !verification_exists?(root.call("var/lib/cloud/instances")) &&
           Dir.glob(root.call("etc/ssh/ssh_host_*_key")).empty?
         check.call("clean_identity", identity_clean, "machine ID, cloud-init state, and SSH host keys are clean")
+        build_paths = %w[opt/cinc opt/chef run/kitchen etc/chef var/chef root/.chef usr/sbin/.kitchen-raw-image-policy-rc.d]
+        build_materials = build_paths.select { |path| verification_exists?(root.call(path)) }
+        check.call("build_materials_absent", build_materials.empty?, "build paths present: #{build_materials.empty? ? 'none' : build_materials.join(', ')}")
         shadow = read_verification_files(root.call("etc/shadow"))
         check.call("locked_accounts", shadow.match?(/^root:[!*]/) && shadow.match?(/^pi:[!*]/), "root and pi passwords are locked")
         packages = %w[cloud-init conntrack iptables ipvsadm multipath-tools nfs-common nvme-cli open-iscsi unattended-upgrades]
