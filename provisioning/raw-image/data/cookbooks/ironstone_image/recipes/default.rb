@@ -65,6 +65,7 @@ end
 
 {
   '/etc/apt/apt.conf.d/20auto-upgrades' => '0644',
+  '/etc/initramfs-tools/scripts/local-premount/nvme-rescan' => '0755',
   '/etc/apt/apt.conf.d/50unattended-upgrades' => '0644',
   '/etc/cloud/cloud.cfg.d/99-ironstone.cfg' => '0644',
   '/etc/modules-load.d/k3s.conf' => '0644',

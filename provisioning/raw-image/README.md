@@ -15,8 +15,9 @@ helper=$(docker image inspect kitchen-raw-image:local --format '{{.Id}}')
 ```
 
 Compare a legacy artifact with a raw-image artifact built at the same Armbian
-and K3s pins. Build the legacy artifact at the pre-parity revision so the two
-canonical artifact sets have different release IDs. Set `CORE` and `PLUGIN`
+and K3s pins. Run the legacy build at a revision with the same Armbian submodule pin and
+K3s release as the parity revision. Use separate home-ops commits for the
+two runs so the canonical artifact sets have distinct release IDs. Set `CORE` and `PLUGIN`
 to clean local checkouts and supply the explicit root partition number.
 
 ```sh
@@ -26,15 +27,14 @@ mise exec -- ruby provisioning/raw-image/parity.rb build \
 mise exec -- ruby provisioning/raw-image/parity.rb compare "$BASELINE" "$CANDIDATE"
 ```
 
-The parity build runs `mise run provisioning:verify` on the exported image
+Kitchen packages the sealed disk as `candidate.tar`, with one `disk.img` member.
+The parity build derives the existing `.img.xz` artifact from those exact bytes
+and runs `mise run provisioning:verify` on the compressed image
 and its sidecars. The retained `parity.json` records the revisions, source
 and export hashes, helper ID and hashes of the areas before and after the
 root partition. Failed Kitchen runs retain the private work image. Compare
 runs the same read-only verifier on both artifacts and confirms their input
 pins and K3s payload hashes match.
 
-Flash only the exact candidate that passed verification, using a confirmed
-disposable NVMe on a spare Rock 5B+. Verify networking, `pi` SSH with the
-approved key, fresh machine ID and SSH host keys, and disabled and inactive
-K3s. Repeat from a clean flash and confirm that the identity values differ.
-Both boots are required before switching the production build entry point.
+Parity verifies the produced artifacts offline. It compares the NVMe hook
+with the legacy overlay and checks its bytes within the generated initramfs.

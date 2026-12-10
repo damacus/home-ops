@@ -43,7 +43,9 @@ module HomeOps
             'RUBYLIB' => [File.join(core, 'lib'), File.join(plugin, 'lib')].join(File::PATH_SEPARATOR)
           }
           %w[create converge package].each { |action| kitchen(core, kitchen_env, work, action) }
+          archive = File.join(work, 'candidate.tar')
           candidate = File.join(work, 'candidate.img.xz')
+          compress_archive_disk(archive, candidate)
           metadata = image_metadata(source, image_helper)
           raise Error, 'partition geometry or bytes outside the root partition changed' unless metadata == image_metadata(candidate, image_helper)
           raise Error, 'source digest changed during convergence' unless Digest::SHA256.file(source).hexdigest == source_hash
@@ -54,6 +56,8 @@ module HomeOps
           artifact = write_artifact_candidate(plan, staged, candidate, Time.now.utc)
           report = {
             'image' => artifact,
+            'tar' => archive,
+            'tar_sha256' => Digest::SHA256.file(archive).hexdigest,
             'sha256' => Digest::SHA256.file(artifact).hexdigest,
             'source' => source,
             'source_sha256' => source_hash,
@@ -115,26 +119,32 @@ module HomeOps
         payloads = File.join(work, 'data/payloads')
         FileUtils.mkdir(payloads)
         %w[binary airgap].each { |key| FileUtils.cp(staged.fetch(key), payloads) }
-        inputs = {
+        files = File.join(work, 'data/cookbooks/ironstone_image/files/default')
+        overlay = File.join(image_root, 'userpatches/overlay')
+        %w[home/pi/download-etcdctl.sh home/pi/etcd-maint.sh home/pi/etcd-reset.sh
+           usr/local/bin/ironstone-init.sh usr/local/libexec/ironstone/ensure-root-ssh-policy.sh
+           etc/initramfs-tools/scripts/local-premount/nvme-rescan].each do |path|
+          destination = File.join(files, path)
+          FileUtils.mkdir_p(File.dirname(destination))
+          FileUtils.cp(File.join(overlay, path), destination)
+        end
+        attributes = {
           'ironstone_image' => {
             'binary_sha256' => Digest::SHA256.file(staged.fetch('binary')).hexdigest,
             'airgap_sha256' => Digest::SHA256.file(staged.fetch('airgap')).hexdigest
-          },
-          'run_list' => ['recipe[ironstone_image]']
+          }
         }
-        File.write(File.join(work, 'data/inputs.json'), JSON.generate(inputs))
-        FileUtils.cp(File.join(recipe, 'bootstrap.sh'), work)
-        FileUtils.cp(File.join(recipe, 'seal.sh'), File.join(work, 'data'))
+        FileUtils.cp(File.join(recipe, 'seal.rb'), work)
         config = {
           'driver' => {
             'name' => 'raw_image', 'source' => source, 'source_sha256' => source_hash,
             'root_partition' => Integer(partition), 'helper_image' => helper,
-            'export' => 'candidate.img.xz', 'seal_command' => '/bin/bash /run/kitchen/work/data/seal.sh'
+            'export' => 'candidate.tar', 'seal_recipe' => 'seal.rb'
           },
           'transport' => { 'name' => 'raw_image' },
-          'provisioner' => { 'name' => 'raw_image', 'script' => 'bootstrap.sh', 'data_path' => 'data' },
+          'provisioner' => { 'name' => 'raw_image', 'data_path' => 'data' },
           'platforms' => [{ 'name' => 'noble-arm64' }],
-          'suites' => [{ 'name' => 'rock-5b-plus' }]
+          'suites' => [{ 'name' => 'rock-5b-plus', 'run_list' => ['recipe[ironstone_image]'], 'attributes' => attributes }]
         }
         File.write(File.join(work, 'kitchen.yml'), YAML.dump(config), mode: 'w', perm: 0o600)
       end
@@ -143,6 +153,18 @@ module HomeOps
         return if system(env, RbConfig.ruby, File.join(core, 'bin/kitchen'), action, 'all', chdir: work)
 
         raise Error, "Kitchen #{action} failed. The private work image remains under #{work}."
+      end
+
+      def compress_archive_disk(archive, candidate)
+        unless capture('tar', '-tf', archive).lines.map(&:chomp) == ['disk.img']
+          raise Error, 'Kitchen archive must contain exactly disk.img'
+        end
+
+        File.open(candidate, 'wb', 0o600) do |output|
+          commands = [['tar', '-xOf', archive, 'disk.img'], [{ 'XZ_OPT' => nil, 'XZ_DEFAULTS' => nil }, 'xz', '-zc', '-T0']]
+          results = Open3.pipeline(*commands, out: output)
+          raise Error, 'Could not compress disk from Kitchen archive' unless results.all?(&:success?)
+        end
       end
 
       def image_metadata(path, helper)

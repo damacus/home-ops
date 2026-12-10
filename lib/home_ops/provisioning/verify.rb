@@ -20,6 +20,7 @@ module HomeOps
           o.on("--rootfs PATH") { |v| options[:rootfs] = v }
           o.on("--manifest PATH") { |v| options[:manifest] = v }
           o.on("--k3s-version VERSION") { |v| options[:version] = v }
+          o.on("--nvme-sha256 SHA256") { |v| options[:nvme_sha256] = v }
           o.on("--raw") { options[:raw] = true }
           o.on("-h", "--help") { options[:help] = true }
         end
@@ -30,7 +31,7 @@ module HomeOps
 
         report = if options[:rootfs]
           manifest = JSON.parse(File.read(options[:manifest])) if options[:manifest]
-          verify_rootfs(options[:rootfs], manifest, options[:version].to_s)
+          verify_rootfs(options[:rootfs], manifest, options[:version].to_s, options[:nvme_sha256])
         else
           set, manifest = validate_artifacts(args.fetch(0))
           inspect_image_rootfs(set.fetch("image"), manifest)
@@ -45,7 +46,7 @@ module HomeOps
         raise Error, "image verification failed" unless report.fetch("status") == "pass"
       end
 
-      def verify_rootfs(rootfs, manifest = nil, reported_version = "")
+      def verify_rootfs(rootfs, manifest = nil, reported_version = "", expected_hook = nil)
         rootfs = File.expand_path(rootfs)
         raise Error, "rootfs input is not a directory: #{rootfs}" unless File.directory?(rootfs)
         root = ->(*parts) { File.join(rootfs, *parts) }
@@ -103,8 +104,16 @@ module HomeOps
           Dir.glob(root.call("etc/systemd/system/*.wants/k3s.service")).empty? &&
           !read_verification_files(*Dir.glob(root.call("etc/systemd/system-preset/*.preset"))).match?(/^\s*enable\s+k3s\.service/)
         check.call("dormant_k3s", dormant, "K3s unit requires enrolment files and is disabled")
-        embedded, detail = initramfs_includes_hook(rootfs)
-        check.call("nvme_rescan", (verification_mode(root.call("etc/initramfs-tools/scripts/local-premount/nvme-rescan")) & 0o111) != 0 && embedded, "executable NVMe hook is embedded in #{detail}")
+        hook = root.call("etc/initramfs-tools/scripts/local-premount/nvme-rescan")
+        hook_digest = Digest::SHA256.file(hook).hexdigest if File.file?(hook)
+        expected_hook ||= hook_digest
+        embedded, detail = initramfs_includes_hook(rootfs, expected_hook)
+        hook_ok = hook_digest && hook_digest == expected_hook && (verification_mode(hook) & 0o111) != 0 && embedded
+        check.call("nvme_rescan", hook_ok, "NVMe hook SHA-256 #{hook_digest || 'missing'} in rootfs and #{detail}")
+        if manifest&.fetch("board", nil) == "rock-5b-plus"
+          wrapper = rock5b_initramfs_matches?(rootfs)
+          check.call("boot_initramfs", wrapper, "U-Boot uInitrd wraps a generated and verified initramfs")
+        end
         if manifest
           binary = root.call("usr/local/bin/k3s")
           airgap = root.call("var/lib/rancher/k3s/agent/images/k3s-airgap-images-arm64.tar")
@@ -212,22 +221,63 @@ module HomeOps
         unexpected.sort
       end
 
-      def initramfs_includes_hook(rootfs)
-        Dir.glob(File.join(rootfs, "boot/initrd.img-*")).sort.each do |image|
+      def initramfs_includes_hook(rootfs, expected)
+        return [false, "a generated initramfs"] unless expected
+
+        images = Dir.glob(File.join(rootfs, "boot/initrd.img-*")).sort
+        return [false, "a generated initramfs"] if images.empty?
+
+        wanted = "scripts/local-premount/nvme-rescan"
+        matches = images.all? do |image|
           begin
-            return [true, File.basename(image)] if verification_archive_contains?(image, "scripts/local-premount/nvme-rescan")
-          rescue StandardError
-            # Compressed or concatenated formats are delegated to lsinitramfs.
+            next true if verification_archive_contains?(image, wanted, expected)
+          rescue Error, EOFError, Zlib::Error
+            # unmkinitramfs handles compressed and concatenated formats.
           end
-          output, status = Open3.capture2("lsinitramfs", image, err: File::NULL)
-          return [true, File.basename(image)] if status.success? && output.include?("scripts/local-premount/nvme-rescan")
+          Dir.mktmpdir("verify-initramfs-") do |work|
+            _, status = Open3.capture2("unmkinitramfs", image, work, err: File::NULL)
+            candidates = [File.join(work, wanted), *Dir.glob(File.join(work, "*", wanted))]
+            status.success? && candidates.any? do |hook|
+              File.file?(hook) && (verification_mode(hook) & 0o111) != 0 && verification_hash_matches?(hook, expected)
+            end
+          end
         rescue Errno::ENOENT
-          next
+          false
         end
-        [false, "a generated initramfs"]
+        [matches, images.map { |image| File.basename(image) }.join(", ")]
       end
 
-      def verification_archive_contains?(path, wanted)
+      def rock5b_initramfs_matches?(rootfs)
+        root = File.realpath(rootfs)
+        wrapper = File.realpath(File.join(root, "boot/uInitrd"))
+        return false unless inside_verification_root?(root, wrapper) && File.file?(wrapper)
+
+        File.open(wrapper, "rb") do |file|
+          header = verification_read_exact(file, 64)
+          magic, header_crc, _, length, _, _, payload_crc = header.unpack("N7")
+          # U-Boot legacy image header and the ramdisk image type.
+          return false unless magic == 0x27051956 && header.getbyte(30) == 3 && length.positive? && file.size == length + 64
+
+          header[4, 4] = [0].pack("N")
+          return false unless Zlib.crc32(header) == header_crc
+
+          digest = Digest::SHA256.new
+          crc = 0
+          while (chunk = file.read(1024 * 1024))
+            digest.update(chunk)
+            crc = Zlib.crc32(chunk, crc)
+          end
+          return false unless crc == payload_crc
+
+          Dir.glob(File.join(root, "boot/initrd.img-*")).any? do |image|
+            File.size(image) == length && verification_hash_matches?(image, digest.hexdigest)
+          end
+        end
+      rescue SystemCallError, EOFError
+        false
+      end
+
+      def verification_archive_contains?(path, wanted, expected)
         File.open(path, "rb") do |file|
           header = file.read(2)
           file.rewind
@@ -242,7 +292,10 @@ module HomeOps
               name = verification_read_exact(reader, name_size).delete_suffix("\0")
               verification_read_exact(reader, (4 - ((110 + name_size) % 4)) % 4)
               return false if name == "TRAILER!!!"
-              return true if name == wanted
+              if name == wanted
+                mode = Integer(header[14, 8], 16)
+                return (mode & 0o111) != 0 && Digest::SHA256.hexdigest(verification_read_exact(reader, file_size)) == expected
+              end
               remaining = file_size
               while remaining.positive?
                 length = [remaining, 64 * 1024].min
@@ -308,49 +361,13 @@ module HomeOps
           end
           manifest_path = File.join(temporary, "manifest.json")
           File.write(manifest_path, JSON.generate(manifest), mode: "w", perm: 0o600)
-          script = <<~'SH'
-            set -eux
-            apt-get update -qq >/dev/null
-            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq util-linux e2fsprogs initramfs-tools-core >/dev/null
-            if command -v python3 >/dev/null 2>&1; then
-              echo "verification container must not include Python" >&2
-              exit 1
-            fi
-            loop=""
-            mounted=false
-            cleanup() {
-              if [ "$mounted" = true ]; then umount /mnt/root 2>/dev/null || true; fi
-              if [ -n "$loop" ]; then losetup -d "$loop" 2>/dev/null || true; fi
-            }
-            trap cleanup EXIT HUP INT TERM
-            loop=$(losetup --find --show --partscan /image.img)
-            lsblk -rno PATH,TYPE,MAJ:MIN "$loop" | while read -r candidate type device_number; do
-              if [ "$type" = part ] && [ ! -b "$candidate" ]; then
-                mknod -m 0660 "$candidate" b "${device_number%:*}" "${device_number#*:}"
-              fi
-            done
-            mkdir -p /mnt/root
-            root=""
-            for candidate in $(lsblk -rno PATH,TYPE "$loop" | awk '$2 == "part" {print $1}'); do
-              [ "$(blkid -s TYPE -o value "$candidate" || true)" = ext4 ] || continue
-              mount -o ro,noload "$candidate" /mnt/root
-              mounted=true
-              if test -f /mnt/root/etc/os-release && test -x /mnt/root/usr/local/bin/k3s && test -f /mnt/root/var/lib/rancher/k3s/agent/images/k3s-airgap-images-arm64.tar; then
-                root="$candidate"
-                break
-              fi
-              umount /mnt/root
-              mounted=false
-            done
-            test -n "$root"
-            reported_version=$(chroot /mnt/root /usr/local/bin/k3s --version 2>&1)
-            ruby /verifier/scripts/provisioning.rb verify --rootfs /mnt/root --manifest /verifier/manifest.json --k3s-version "$reported_version" --raw
-          SH
-          output = capture("docker", "run", "--rm", "--privileged", "--platform", "linux/arm64", "-e", "MISE_PROJECT_ROOT=/verifier",
+          hook = p("provisioning/armbian-build/userpatches/overlay/etc/initramfs-tools/scripts/local-premount/nvme-rescan")
+          expected_hook = Digest::SHA256.file(hook).hexdigest
+          output = capture("docker", "run", "--rm", "--privileged", "--platform", "linux/arm64", "-e", "MISE_PROJECT_ROOT=/verifier", "-e", "EXPECTED_NVME_SHA256=#{expected_hook}",
             "-v", "#{raw}:/image.img:ro", "-v", "#{manifest_path}:/verifier/manifest.json:ro",
             "-v", "#{p('scripts/provisioning.rb')}:/verifier/scripts/provisioning.rb:ro",
             "-v", "#{p('lib/home_ops/provisioning')}:/verifier/lib/home_ops/provisioning:ro",
-            "ruby:4.0.9-slim@sha256:d8cb2c0714bdaba0f318af897a01d2dbde3cfa8e62d47e99cea55feb13c0e90d", "sh", "-ceu", script)
+            "ruby:4.0.9-slim@sha256:d8cb2c0714bdaba0f318af897a01d2dbde3cfa8e62d47e99cea55feb13c0e90d", "ruby", "/verifier/lib/home_ops/provisioning/inspect_artifact.rb")
           JSON.parse(output)
         end
       end
