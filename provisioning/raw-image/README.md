@@ -37,4 +37,5 @@ runs the same read-only verifier on both artifacts and confirms their input
 pins and K3s payload hashes match.
 
 Parity verifies the produced artifacts offline. It compares the NVMe hook
-with the legacy overlay and checks its bytes within the generated initramfs.
+with the legacy overlay, checks its bytes in the generated initramfs, and
+validates the U-Boot wrapper used by the Rock 5B+ vendor boot script.

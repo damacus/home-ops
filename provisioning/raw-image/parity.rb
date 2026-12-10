@@ -122,7 +122,7 @@ module HomeOps
         files = File.join(work, 'data/cookbooks/ironstone_image/files/default')
         overlay = File.join(image_root, 'userpatches/overlay')
         %w[home/pi/download-etcdctl.sh home/pi/etcd-maint.sh home/pi/etcd-reset.sh
-           usr/local/bin/ironstone-init.sh usr/local/libexec/ironstone/ensure-root-ssh-policy.sh
+           usr/local/bin/ironstone-init.sh
            etc/initramfs-tools/scripts/local-premount/nvme-rescan].each do |path|
           destination = File.join(files, path)
           FileUtils.mkdir_p(File.dirname(destination))

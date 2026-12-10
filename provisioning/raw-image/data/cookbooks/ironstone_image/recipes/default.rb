@@ -80,7 +80,6 @@ end
   '/home/pi/etcd-maint.sh' => '0755',
   '/home/pi/etcd-reset.sh' => '0755',
   '/usr/local/bin/ironstone-init.sh' => '0755',
-  '/usr/local/libexec/ironstone/ensure-root-ssh-policy.sh' => '0755',
   '/var/lib/cloud/seed/nocloud/meta-data' => '0644',
   '/var/lib/cloud/seed/nocloud/user-data' => '0644'
 }.each do |path, permissions|
@@ -97,7 +96,13 @@ end
   end
 end
 
-execute '/usr/local/libexec/ironstone/ensure-root-ssh-policy.sh /etc/ssh/sshd_config'
+file '/etc/ssh/sshd_config' do
+  content lazy {
+    config = File.read('/etc/ssh/sshd_config')
+    config.start_with?("PermitRootLogin no\n") ? config : "PermitRootLogin no\n#{config}"
+  }
+  only_if { File.file?('/etc/ssh/sshd_config') }
+end
 %w[pi root].each do |name|
   execute "passwd -l #{name}" do
     not_if { File.foreach('/etc/shadow').any? { |line| line.match?(/\A#{name}:[!*]/) } }
