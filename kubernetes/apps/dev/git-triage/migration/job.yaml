@@ -2,7 +2,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: git-triage-migrate-build-330.1
+  name: git-triage-migrate-build-337.1
   namespace: dev
 spec:
   backoffLimit: 0
@@ -21,7 +21,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: private-secret-files
-          image: ghcr.io/damacus/git-triage:build-330.1@sha256:c37aa15fdd901b9f2690ec27862a55e25e9a9a458be0cdc6b798eb759739645e
+          image: ghcr.io/damacus/git-triage:build-337.1@sha256:6338bf9e41621283562a3f5c44bbeb537f0262d85e92109ffef53b9ebfb30978
           command: [/bin/sh, -ec]
           args:
             - umask 077; for source in /source/*; do cp "$source" "/run/private/$(basename "$source")"; done
@@ -35,7 +35,7 @@ spec:
             - {name: private-secrets, mountPath: /run/private}
       containers:
         - name: migrate
-          image: ghcr.io/damacus/git-triage:build-330.1@sha256:c37aa15fdd901b9f2690ec27862a55e25e9a9a458be0cdc6b798eb759739645e
+          image: ghcr.io/damacus/git-triage:build-337.1@sha256:6338bf9e41621283562a3f5c44bbeb537f0262d85e92109ffef53b9ebfb30978
           args: [eval, GitTriage.Release.migrate()]
           env:
             - {name: GIT_TRIAGE_RUNTIME_MODE, value: migrate}
