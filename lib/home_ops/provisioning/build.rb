@@ -22,18 +22,25 @@ module HomeOps
           raise Error, 'required program is unavailable: docker' unless available?('docker')
           require_build_inputs_unchanged(plan)
           staged = stage_k3s_payloads(plan)
-          previous = output_snapshot
-          with_injected_userpatches(staged) do
-            argv = ['build', *App::PARAMETERS.map { |key, value| "#{key}=#{value}" }]
-            argv << 'PROGRESS_DISPLAY=plain' if flags['verbose']
-            run('./compile.sh', *argv, dir: armbian, stderr: true)
+          candidate = with_userpatches do |destination|
+            inject_userpatches(destination, staged)
+            compile_armbian_image(flags['verbose'])
           end
           require_build_inputs_unchanged(plan)
-          candidates = output_snapshot.select { |path, state| !previous.key?(path) || state[0] > previous[path][0] || state[1] != previous[path][1] }
-          candidate = candidates.max_by { |_path, state| state[0] }&.first
-          raise Error, 'Armbian build produced no new .img.xz image' unless candidate
           puts write_artifact_candidate(plan, staged, candidate, Time.now.utc)
         end
+      end
+
+      def compile_armbian_image(verbose)
+        previous = output_snapshot
+        argv = ['build', *App::PARAMETERS.map { |key, value| "#{key}=#{value}" }]
+        argv << 'PROGRESS_DISPLAY=plain' if verbose
+        run('./compile.sh', *argv, dir: armbian, stderr: true)
+        candidates = output_snapshot.select { |path, state| !previous.key?(path) || state[0] > previous[path][0] || state[1] != previous[path][1] }
+        candidate = candidates.max_by { |_path, state| state[0] }&.first
+        raise Error, 'Armbian build produced no new .img.xz image' unless candidate
+
+        candidate
       end
 
       def output_snapshot
@@ -110,22 +117,29 @@ module HomeOps
         paths
       end
 
-      def with_injected_userpatches(staged)
+      def with_userpatches
         destination = File.join(armbian, 'userpatches')
         backup_root = Dir.mktmpdir('.userpatches-backup-', armbian)
         backup = File.join(backup_root, 'userpatches')
         had_existing = exists?(destination)
         File.rename(destination, backup) if had_existing
         begin
-          FileUtils.cp_r(File.join(image_root, 'userpatches'), destination, preserve: true)
-          copy_file(staged['binary'], File.join(destination, 'overlay/usr/local/bin/k3s'), 0o755)
-          copy_file(staged['airgap'], File.join(destination, 'overlay/var/lib/rancher/k3s/agent/images/k3s-airgap-images-arm64.tar'), 0o644)
-          yield
+          yield destination
         ensure
-          FileUtils.rm_rf(destination)
-          File.rename(backup, destination) if had_existing
-          FileUtils.remove_entry(backup_root)
+          begin
+            FileUtils.rm_r(destination) if exists?(destination)
+            File.rename(backup, destination) if had_existing
+          rescue SystemCallError => e
+            raise Error, "Could not restore #{destination}: #{e.message}. Backup directory: #{backup_root}"
+          end
+          Dir.rmdir(backup_root)
         end
+      end
+
+      def inject_userpatches(destination, staged)
+        FileUtils.cp_r(File.join(image_root, 'userpatches'), destination, preserve: true)
+        copy_file(staged['binary'], File.join(destination, 'overlay/usr/local/bin/k3s'), 0o755)
+        copy_file(staged['airgap'], File.join(destination, 'overlay/var/lib/rancher/k3s/agent/images/k3s-airgap-images-arm64.tar'), 0o644)
       end
 
       def copy_file(source, destination, mode)
