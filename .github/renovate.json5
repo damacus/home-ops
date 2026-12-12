@@ -230,11 +230,10 @@
       minimumReleaseAgeBehaviour: "timestamp-required",
     },
     {
-      description: "Open Home Assistant image updates for manual review when GHCR has no timestamp",
+      description: "Allow Home Assistant image updates when GHCR has no timestamp",
       matchDatasources: ["docker"],
       matchPackageNames: ["ghcr.io/home-operations/home-assistant"],
       minimumReleaseAgeBehaviour: "timestamp-optional",
-      automerge: false,
     },
     {
       description: "Pin public GHCR images and review updates when tags lack timestamps",
