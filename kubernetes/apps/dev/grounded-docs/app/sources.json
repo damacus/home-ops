@@ -27,13 +27,30 @@
     "scrapeMode": "fetch"
   },
   {
-    "library": "gitlab-docs",
+    "library": "gitlab-api",
     "version": "current",
-    "url": "https://docs.gitlab.com/",
-    "maxPages": 6000,
-    "maxDepth": 12,
+    "url": "https://docs.gitlab.com/api/",
+    "maxPages": 600,
+    "maxDepth": 8,
     "scope": "subpages",
-    "excludePatterns": ["**/ja-jp/**"],
+    "scrapeMode": "fetch"
+  },
+  {
+    "library": "gitlab-ci",
+    "version": "current",
+    "url": "https://docs.gitlab.com/ci/",
+    "maxPages": 650,
+    "maxDepth": 8,
+    "scope": "subpages",
+    "scrapeMode": "fetch"
+  },
+  {
+    "library": "gitlab-user",
+    "version": "current",
+    "url": "https://docs.gitlab.com/user/",
+    "maxPages": 1600,
+    "maxDepth": 8,
+    "scope": "subpages",
     "scrapeMode": "fetch"
   },
   {

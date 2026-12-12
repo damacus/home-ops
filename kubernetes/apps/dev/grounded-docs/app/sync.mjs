@@ -1,6 +1,25 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync, realpathSync } from "node:fs";
+import { closeSync, mkdtempSync, openSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+
+// The CLI can exit before a large write to a pipe has drained.
+export function readCatalogueOutput(command, args, timeout) {
+  const directory = mkdtempSync(join(tmpdir(), "grounded-docs-catalogue-"));
+  try {
+    const path = join(directory, "catalogue.json");
+    const stdout = openSync(path, "w", 0o600);
+    try {
+      execFileSync(command, args, { stdio: ["ignore", stdout, "inherit"], timeout });
+    } finally {
+      closeSync(stdout);
+    }
+    return readFileSync(path, "utf8");
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
 
 /** Sync only reviewed sources, through the worker; never open its SQLite file. */
 export function syncCatalog(sources, run) {
@@ -39,10 +58,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.ar
     if (!server) throw new Error("GROUNDED_DOCS_SERVER_URL is required");
     syncCatalog(sources, (args) => {
       console.error(`Grounded Docs: ${args[0]} ${args[1] ?? ""}`);
-      return execFileSync(process.execPath, [
+      const cliArgs = [
         "/app/dist/index.js", ...args, "--server-url", server,
         "--config", "/etc/grounded-docs/config.yaml",
-      ], { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], timeout: 3_600_000 });
+      ];
+      const timeout = 3_600_000;
+      if (args[0] === "list") return readCatalogueOutput(process.execPath, cliArgs, timeout);
+      return execFileSync(process.execPath, cliArgs, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], timeout });
     });
   } catch (error) {
     console.error(error.message);
