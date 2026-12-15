@@ -12,9 +12,10 @@
     "github>damacus/renovate-config:autoMergeSelect.json5",
   ],
   platformAutomerge: false,
+  internalChecksFilter: "strict",
   customDatasources: {
     "release-mirror": {
-      defaultRegistryUrlTemplate: "file://.renovate-feeds/{{packageName}}.json",
+      defaultRegistryUrlTemplate: "https://releases.damacus.io/api/v1/services/{{packageName}}/renovate",
       format: "json",
     },
   },
