@@ -7,7 +7,6 @@ metadata:
     kustomize.toolkit.fluxcd.io/force: enabled
 spec:
   backoffLimit: 4
-  activeDeadlineSeconds: 600
   template:
     spec:
       automountServiceAccountToken: false
@@ -36,7 +35,7 @@ spec:
                 name: rustfs-credentials
             - secretRef:
                 name: rustfs-zot-cache
-          command: ["/bin/sh", "/scripts/bootstrap.sh", "zot-cache"]
+          command: ["/bin/sh", "/scripts/zot-cache.sh"]
           volumeMounts:
             - name: tmp
               mountPath: /tmp
@@ -50,3 +49,9 @@ spec:
           configMap:
             name: rustfs-iam-bootstrap
             defaultMode: 365
+            # Kubelet waits for the cache-specific entry point to appear.
+            items:
+              - key: bootstrap.sh
+                path: bootstrap.sh
+              - key: zot-cache.sh
+                path: zot-cache.sh

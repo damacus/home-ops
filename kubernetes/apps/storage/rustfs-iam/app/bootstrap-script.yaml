@@ -4,6 +4,10 @@ kind: ConfigMap
 metadata:
   name: rustfs-iam-bootstrap
 data:
+  zot-cache.sh: |
+    # Limit execution after the ConfigMap mounts. Keep the timed process below PID 1.
+    timeout -k 10 600 /bin/sh /scripts/bootstrap.sh zot-cache
+    exit "$?"
   bootstrap.sh: |
     #!/bin/sh
     set -eu
