@@ -42,6 +42,7 @@ spec:
             env:
               TZ: "${TZ}"
               RUSTFS_VOLUMES: /data
+              RUSTFS_DRIVE_TIMEOUT_PROFILE: high_latency
               RUSTFS_ADDRESS: :9000
               RUSTFS_CONSOLE_ENABLE: "true"
               RUSTFS_CONSOLE_ADDRESS: :9001
