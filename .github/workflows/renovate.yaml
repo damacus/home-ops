@@ -3,15 +3,7 @@
 name: Renovate
 
 on:
-  push:
-    branches: ["main"]
-    paths:
-      - .github/renovate.json5
-      - .github/workflows/renovate.yaml
-      - .renovaterc.json5
-      - .renovate/**.json5
-  schedule:
-    - cron: "0 * * * *"
+  # Hosted Renovate owns automatic runs. Keep manual dispatch for recovery.
   workflow_dispatch:
     inputs:
       dryRun:
