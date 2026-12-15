@@ -4,10 +4,6 @@ kind: ConfigMap
 metadata:
   name: rustfs-iam-bootstrap
 data:
-  zot-cache.sh: |
-    # Limit execution after the ConfigMap mounts. Keep the timed process below PID 1.
-    timeout -k 10 600 /bin/sh /scripts/bootstrap.sh zot-cache
-    exit "$?"
   bootstrap.sh: |
     #!/bin/sh
     set -eu
@@ -234,12 +230,6 @@ data:
       provision_single_bucket_identity "rustfs-cinc-registry-oci" "$RUSTFS_CINC_OCI_ACCESS_KEY" "$RUSTFS_CINC_OCI_SECRET_KEY" "cinc-registry-oci"
       provision_single_bucket_identity "rustfs-cinc-registry-artifacts" "$RUSTFS_CINC_ARTIFACTS_ACCESS_KEY" "$RUSTFS_CINC_ARTIFACTS_SECRET_KEY" "cinc-registry-artifacts"
       provision_single_bucket_identity "rustfs-cnpg-cinc-registry" "$RUSTFS_CINC_BACKUP_ACCESS_KEY" "$RUSTFS_CINC_BACKUP_SECRET_KEY" "cnpg-cinc-registry"
-      exit 0
-    fi
-
-    if [ "$scope" = "zot-cache" ]; then
-      provision_single_bucket_identity "rustfs-zot-cache" "$ACCESS_KEY_ID" "$SECRET_ACCESS_KEY" "zot-cache"
-      rc bucket quota set rustfs/zot-cache 250GiB
       exit 0
     fi
 

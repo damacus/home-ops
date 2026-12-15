@@ -10,8 +10,7 @@ spec:
   prune: true
   wait: true
   dependsOn:
-    - name: openebs
-    - name: zot-cache-bucket
+    - name: csi-driver-nfs
   sourceRef:
     kind: GitRepository
     name: home-kubernetes

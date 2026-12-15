@@ -27,7 +27,6 @@ spec:
         runAsNonRoot: true
         runAsUser: 65532
         runAsGroup: 65532
-        fsGroup: 65532
         seccompProfile:
           type: RuntimeDefault
       nodeSelector:
@@ -72,16 +71,13 @@ spec:
             port: 5000
     persistence:
       config:
-        type: secret
+        type: configMap
         name: zot-cache-config
         globalMounts:
           - path: /etc/zot
             readOnly: true
       data:
-        type: persistentVolumeClaim
-        accessMode: ReadWriteOnce
-        size: 2Gi
-        storageClass: openebs-hostpath
+        existingClaim: zot-cache-data-v41
         globalMounts:
           - path: /var/lib/zot
       tmp:

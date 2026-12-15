@@ -1,0 +1,63 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: zot-cache-config
+data:
+  config.json: |-
+    {
+      "distSpecVersion": "1.1.1",
+      "storage": {
+        "rootDirectory": "/var/lib/zot",
+        "dedupe": false,
+        "gc": true,
+        "gcDelay": "24h",
+        "gcInterval": "6h",
+        "retention": {
+          "delay": "720h",
+          "policies": [{
+            "repositories": ["dockerhub/**", "ghcr/**"],
+            "deleteUntagged": true,
+            "deleteReferrers": true,
+            "keepUntagged": {"pulledWithin": "720h", "pushedWithin": "720h"},
+            "keepTags": [{"pulledWithin": "720h", "pushedWithin": "720h"}]
+          }]
+        }
+      },
+      "http": {
+        "address": "0.0.0.0",
+        "port": "5000",
+        "compat": ["docker2s2"],
+        "accessControl": {
+          "repositories": {
+            "dockerhub/**": {"anonymousPolicy": ["read"]},
+            "ghcr/**": {"anonymousPolicy": ["read"]}
+          }
+        }
+      },
+      "extensions": {
+        "sync": {
+          "enable": true,
+          "downloadDir": "/var/cache/zot",
+          "registries": [
+            {
+              "urls": ["https://registry-1.docker.io"],
+              "onDemand": true,
+              "tlsVerify": true,
+              "manifestCheckInterval": "5m",
+              "syncTimeout": "5m",
+              "content": [{"prefix": "**", "destination": "/dockerhub"}]
+            },
+            {
+              "urls": ["https://ghcr.io"],
+              "onDemand": true,
+              "tlsVerify": true,
+              "manifestCheckInterval": "5m",
+              "syncTimeout": "5m",
+              "content": [{"prefix": "**", "destination": "/ghcr"}]
+            }
+          ]
+        }
+      },
+      "log": {"level": "info"}
+    }
