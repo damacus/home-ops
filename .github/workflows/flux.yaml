@@ -148,7 +148,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: ruby/setup-ruby@de492cf36cbab201753d720ce4f4e336cd688c94 # v1
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: .ruby-version
       - name: Check Ruby syntax
@@ -161,7 +161,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: ruby/setup-ruby@de492cf36cbab201753d720ce4f4e336cd688c94 # v1
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: .ruby-version
           bundler-cache: true
@@ -189,7 +189,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: ruby/setup-ruby@de492cf36cbab201753d720ce4f4e336cd688c94 # v1
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: .ruby-version
       - name: Verify access-policy behaviour
@@ -215,7 +215,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: ruby/setup-ruby@de492cf36cbab201753d720ce4f4e336cd688c94 # v1
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: .ruby-version
       - name: Verify UniFi receiver parsing
@@ -330,6 +330,34 @@ jobs:
       contents: read
     uses: ./.github/workflows/docs-build.yml
 
+  release-age:
+    name: Renovate release age
+    if: contains(fromJSON('["renovate[bot]", "patchbotmcbotface[bot]"]'), github.event.pull_request.user.login)
+    runs-on: ubuntu-latest
+    permissions:
+      statuses: read
+    steps:
+      - name: Require a passing release-age status on the PR head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          # Renovate can publish the status just after pushing a new head.
+          for _ in {1..12}; do
+            state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/statuses?per_page=100" --jq '
+              first(.[] | select(.context == "renovate/stability-days")) |
+              select(.creator.login == "renovate[bot]" or .creator.login == "patchbotmcbotface[bot]") |
+              .state')
+            case "$state" in
+              success) exit 0 ;;
+              failure|error) break ;;
+            esac
+            sleep 5
+          done
+          echo "::error::Renovate release age is ${state:-missing}. Re-run after stability-days passes."
+          exit 1
+
   flate-success:
     if: ${{ always() }}
     needs:
@@ -346,12 +374,14 @@ jobs:
       - unifi-receiver
       - spamhaus-publisher
       - documentation
+      - release-age
     name: Flate Successful
     runs-on: ubuntu-slim
     steps:
       - name: Require successful selected checks
         if: >-
           ${{ needs.changes.result != 'success' ||
+          (contains(fromJSON('["renovate[bot]", "patchbotmcbotface[bot]"]'), github.event.pull_request.user.login) && needs.release-age.result != 'success') ||
           contains(needs.*.result, 'failure') ||
           contains(needs.*.result, 'cancelled') ||
           (needs.changes.outputs.yaml == 'true' && (needs.yaml-lint.result != 'success')) ||

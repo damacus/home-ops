@@ -11,7 +11,11 @@
     "github>damacus/renovate-config:packageRules.json5",
     "github>damacus/renovate-config:autoMergeSelect.json5",
   ],
-  platformAutomerge: false,
+  platformAutomerge: true,
+  automergeStrategy: "squash",
+  prConcurrentLimit: 0,
+  prHourlyLimit: 0,
+  branchConcurrentLimit: 0,
   internalChecksFilter: "strict",
   customDatasources: {
     "release-mirror": {
@@ -137,11 +141,17 @@
       automerge: true,
     },
     {
-      description: "Group Flux platform updates",
+      description: "Update the Flux distribution and bootstrap manifests together",
+      groupName: "Flux distribution and bootstrap",
+      groupSlug: "flux-distribution-bootstrap",
+      matchPackageNames: ["controlplaneio-fluxcd/distribution", "fluxcd/flux2"],
+      separateMinorPatch: false,
+      minimumGroupSize: 2,
+    },
+    {
+      description: "Group Flux platform charts and images",
       groupName: "flux",
       matchPackageNames: [
-        "controlplaneio-fluxcd/distribution",
-        "fluxcd/flux2",
         "ghcr.io/controlplaneio-fluxcd/charts/flux-instance",
         "ghcr.io/controlplaneio-fluxcd/charts/flux-operator",
         "ghcr.io/fluxcd/flux-manifests",
@@ -238,6 +248,17 @@
       allowedVersions: "/^8[.]/",
     },
     {
+      description: "Review VictoriaMetrics upgrades until Grafana dashboard mounts are verified",
+      matchPackageNames: ["victoria-metrics-k8s-stack"],
+      automerge: false,
+    },
+    {
+      description: "Keep the Ledger memory hotfix until it has a catalogue release",
+      matchDepNames: ["forgejo.ironstone.casa/damacus/usage-ledger"],
+      matchCurrentValue: "hotfix-c330e9e",
+      enabled: false,
+    },
+    {
       description: "Allow Home Assistant image updates when GHCR has no timestamp",
       matchDatasources: ["docker"],
       matchPackageNames: ["ghcr.io/home-operations/home-assistant"],
@@ -262,7 +283,8 @@
       enabled: true,
       automerge: true,
       ignoreTests: false,
-      minimumReleaseAge: null,
+      // A zero duration still publishes the release-age status required by CI.
+      minimumReleaseAge: "0 days",
     },
   ],
 }
