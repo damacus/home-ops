@@ -9,3 +9,11 @@ resources:
   - ./helmrelease.yaml
   - ./med-tracker-dashboard.yaml
   - ./unifi-os-dashboard.yaml
+configMapGenerator:
+  - name: app-incidents-dashboard
+    files:
+      - app-incidents.json
+    options:
+      disableNameSuffixHash: true
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled

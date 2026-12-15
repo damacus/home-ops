@@ -1,0 +1,37 @@
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: cinc-boxes-db
+  namespace: dev
+spec:
+  imageName: ghcr.io/cloudnative-pg/postgresql:18@sha256:899d3ed526b659d77935dde0e6bf2d69dbbf17d3d8c6486ca8cfd04bd3c18533
+  instances: 2
+  primaryUpdateStrategy: unsupervised
+  enableSuperuserAccess: false
+  bootstrap:
+    initdb:
+      database: cinc_boxes
+      owner: cinc_boxes
+  postgresql:
+    synchronous:
+      method: any
+      number: 1
+      dataDurability: required
+  storage:
+    size: 10Gi
+    storageClass: openebs-hostpath
+  monitoring:
+    enablePodMonitor: true
+  plugins:
+  - name: barman-cloud.cloudnative-pg.io
+    isWALArchiver: true
+    parameters:
+      barmanObjectName: cinc-boxes-db-rustfs
+      serverName: cinc-boxes-db
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      memory: 1Gi

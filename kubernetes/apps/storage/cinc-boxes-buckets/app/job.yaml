@@ -1,0 +1,59 @@
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: cinc-boxes-buckets-v1
+  namespace: storage
+  annotations:
+    # Re-run the idempotent provisioner when its immutable pod template changes.
+    kustomize.toolkit.fluxcd.io/force: enabled
+spec:
+  backoffLimit: 4
+  template:
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: rc
+        image: rustfs/rc:v0.1.38@sha256:3c080aff53f0d3b06554fd08711d05c80be40bd7e56001874d7df5e18d5ec88a
+        imagePullPolicy: IfNotPresent
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+        env:
+        - name: RUSTFS_ENDPOINT
+          value: http://rustfs.storage.svc.cluster.local:9000
+        - name: HOME
+          value: "/tmp"
+        envFrom:
+        - secretRef:
+            name: rustfs-credentials
+        - secretRef:
+            name: rustfs-cinc-boxes-bootstrap
+        command:
+        - "/bin/sh"
+        - "/scripts/bootstrap.sh"
+        - cinc-boxes
+        volumeMounts:
+        - name: tmp
+          mountPath: "/tmp"
+        - name: bootstrap-script
+          mountPath: "/scripts"
+          readOnly: true
+      volumes:
+      - name: tmp
+        emptyDir: {}
+      - name: bootstrap-script
+        configMap:
+          name: rustfs-iam-bootstrap
+          defaultMode: 365
+  activeDeadlineSeconds: 600

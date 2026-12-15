@@ -8,7 +8,7 @@ spec:
   chart:
     spec:
       chart: app-template
-      version: 5.3.0
+      version: 5.4.0
       interval: 30m
       sourceRef:
         kind: HelmRepository
@@ -144,10 +144,12 @@ spec:
 
           gotenberg:
             image:
-              repository: thecodingmachine/gotenberg
-              tag: 8.30.1@sha256:206a6c708fc6d05257367d9ac902d6c56c50d2e3284d0596ea000814ef97f22c
+              repository: docker.io/gotenberg/gotenberg
+              # Paperless 3.5 sends the pdfa form field removed in Gotenberg 9.
+              tag: 8.40.0@sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
             env:
-              - { name: DISABLE_GOOGLE_CHROME, value: "1" }
+              CHROMIUM_DISABLE_JAVASCRIPT: "true"
+              CHROMIUM_ALLOW_LIST: "^file:///tmp/.*"
             resources:
               requests:
                 cpu: 25m
@@ -163,7 +165,7 @@ spec:
           tika:
             image:
               repository: apache/tika
-              tag: 3.3.3.0@sha256:326b238b37904c94ff61fed87afe0af72e6a29fa715933b10af97b7d56f1d4cb
+              tag: 3.4.0.0@sha256:9f3e5bb9da4229a971a4839416b3204499f20668ee834fa741a6a7504bbea7bf
             resources:
               requests:
                 cpu: 25m

@@ -10,7 +10,7 @@ spec:
   chart:
     spec:
       chart: app-template
-      version: 5.3.0
+      version: 5.4.0
       sourceRef:
         kind: HelmRepository
         name: bjw-s
@@ -55,8 +55,8 @@ spec:
             # All processes and database Jobs use the same release image.
             image: &image
               repository: ghcr.io/damacus/med-tracker
-              tag: sha-29c3ff3e84b16b2c770195589acd059369577046
-              digest: sha256:0fe1b8f8c4db43eafbf434fcfc60e623218548c7a73eda191205673a346d1dbd
+              tag: sha-3ab5d6b35ca30b1375d1dd82768e2178a74f4cf3
+              digest: sha256:fa9e7548818b6d15f3bea618e8a7bb46d670818954c36def28d9ba1e27a7b71a
             args: [start, --environment, production]
             # Runtime gets only the restricted database login and integration settings.
             envFrom: &runtimeSecrets
@@ -148,7 +148,7 @@ spec:
                 cpu: 10m
                 memory: 128Mi
               limits:
-                memory: 1Gi
+                memory: 512Mi
 
       # Retain the worker Deployment, replacing Rails jobs with Loco's background worker.
       med-tracker-worker:

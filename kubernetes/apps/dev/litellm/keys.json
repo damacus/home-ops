@@ -31,6 +31,16 @@
       "mcp_servers": []
     }
   },
+  "honcho": {
+    "key_alias": "honcho",
+    "models": [
+      "gpt-5.4-mini",
+      "text-embedding-3-small"
+    ],
+    "object_permission": {
+      "mcp_servers": []
+    }
+  },
   "codex": {
     "key_alias": "codex-mcp",
     "models": [
@@ -44,6 +54,18 @@
         "unifi_protect",
         "grounded_docs",
         "penpot"
+      ]
+    },
+    "user_id": "mcp-codex"
+  },
+  "codex_honcho": {
+    "key_alias": "codex-honcho-mcp",
+    "models": [
+      "__mcp_only__"
+    ],
+    "object_permission": {
+      "mcp_servers": [
+        "honcho"
       ]
     },
     "user_id": "mcp-codex"

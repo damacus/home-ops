@@ -1,0 +1,29 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: wyoming-piper-egress
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/name: wyoming-piper
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: "*"
+    # A fresh voice volume uses the catalogue and its regional AWS CDN redirect.
+    - toFQDNs:
+        - matchName: huggingface.co
+        - matchPattern: "*.aws.cdn.hf.co"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
