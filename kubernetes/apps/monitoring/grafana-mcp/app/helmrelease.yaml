@@ -29,7 +29,7 @@ spec:
           app:
             image:
               repository: grafana/mcp-grafana
-              tag: 2.6.0@sha256:d7cf542e0c58f4b0a40404c7a122ae396f2ae20849158755bad3e33a7209abea
+              tag: 2.8.0@sha256:5af02929876fa1d448de12fe222c43205acb5e3bb026fc08942a6225214a283a
             args:
               - -t
               - streamable-http
