@@ -34,7 +34,7 @@ spec:
           app:
             image:
               repository: nginx
-              tag: 1.29-alpine
+              tag: 1.30-alpine
               pullPolicy: IfNotPresent
             probes:
               liveness:
