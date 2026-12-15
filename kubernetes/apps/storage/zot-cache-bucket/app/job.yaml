@@ -7,7 +7,6 @@ metadata:
     kustomize.toolkit.fluxcd.io/force: enabled
 spec:
   backoffLimit: 4
-  activeDeadlineSeconds: 600
   template:
     spec:
       automountServiceAccountToken: false
