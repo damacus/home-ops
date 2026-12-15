@@ -11,10 +11,15 @@
     "github>damacus/renovate-config:packageRules.json5",
     "github>damacus/renovate-config:autoMergeSelect.json5",
   ],
-  platformAutomerge: false,
+  platformAutomerge: true,
+  automergeStrategy: "squash",
+  prConcurrentLimit: 0,
+  prHourlyLimit: 0,
+  branchConcurrentLimit: 0,
+  internalChecksFilter: "strict",
   customDatasources: {
     "release-mirror": {
-      defaultRegistryUrlTemplate: "file://.renovate-feeds/{{packageName}}.json",
+      defaultRegistryUrlTemplate: "https://releases.damacus.io/api/v1/services/{{packageName}}/renovate",
       format: "json",
     },
   },
@@ -136,14 +141,28 @@
       automerge: true,
     },
     {
-      description: "Group Flux platform updates",
+      description: "Use the Flux release timestamp for OCI tags missing Docker timestamps",
+      matchFileNames: ["kubernetes/flux/config/flux.yaml"],
+      matchDepNames: ["ghcr.io/fluxcd/flux-manifests"],
+      overrideDatasource: "github-releases",
+      overridePackageName: "fluxcd/flux2",
+      versioning: "semver-coerced",
+    },
+    {
+      description: "Update the bootstrap and reconciled Flux controllers together",
+      groupName: "Flux controllers",
+      groupSlug: "flux-controllers",
+      matchDepNames: ["fluxcd/flux2", "ghcr.io/fluxcd/flux-manifests"],
+      separateMinorPatch: false,
+      minimumGroupSize: 2,
+    },
+    {
+      description: "Group Flux charts and the inactive FluxInstance distribution",
       groupName: "flux",
       matchPackageNames: [
-        "controlplaneio-fluxcd/distribution",
-        "fluxcd/flux2",
         "ghcr.io/controlplaneio-fluxcd/charts/flux-instance",
         "ghcr.io/controlplaneio-fluxcd/charts/flux-operator",
-        "ghcr.io/fluxcd/flux-manifests",
+        "controlplaneio-fluxcd/distribution",
       ],
     },
     {
@@ -230,6 +249,24 @@
       minimumReleaseAgeBehaviour: "timestamp-required",
     },
     {
+      description: "Keep Paperless on Gotenberg 8 until its PDF/A client supports the v9 API",
+      matchFileNames: ["kubernetes/apps/home-automation/paperless/app/helmrelease.yaml"],
+      matchDatasources: ["docker"],
+      matchPackageNames: ["docker.io/gotenberg/gotenberg", "gotenberg/gotenberg"],
+      allowedVersions: "/^8[.]/",
+    },
+    {
+      description: "Review VictoriaMetrics upgrades until Grafana dashboard mounts are verified",
+      matchPackageNames: ["victoria-metrics-k8s-stack"],
+      automerge: false,
+    },
+    {
+      description: "Keep the Ledger memory hotfix until it has a catalogue release",
+      matchDepNames: ["forgejo.ironstone.casa/damacus/usage-ledger"],
+      matchCurrentValue: "hotfix-c330e9e",
+      enabled: false,
+    },
+    {
       description: "Allow Home Assistant image updates when GHCR has no timestamp",
       matchDatasources: ["docker"],
       matchPackageNames: ["ghcr.io/home-operations/home-assistant"],
@@ -254,7 +291,9 @@
       enabled: true,
       automerge: true,
       ignoreTests: false,
-      minimumReleaseAge: null,
+      // Renovate normalises zero to null, which omits the status required by CI.
+      minimumReleaseAge: "1 second",
+      minimumReleaseAgeBehaviour: "timestamp-optional",
     },
   ],
 }

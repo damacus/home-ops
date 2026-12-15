@@ -1,0 +1,42 @@
+---
+name: Retry Renovate release age
+
+on: status
+
+jobs:
+  retry:
+    if: >-
+      github.event.context == 'renovate/stability-days' &&
+      github.event.state == 'success' &&
+      contains(fromJSON('["renovate[bot]", "patchbotmcbotface[bot]"]'), github.event.sender.login)
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    timeout-minutes: 10
+    steps:
+      - name: Retry only a failed age check and its dependent Flate result
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.sha }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/actions"
+          run=$(gh api "$api/workflows/flux.yaml/runs?event=pull_request&head_sha=$HEAD_SHA&per_page=1" --jq '.workflow_runs[0].id // empty')
+          [[ -n "$run" ]] || exit 0
+
+          # A release may age while the other PR checks are still running.
+          while true; do
+            job=$(gh api "$api/runs/$run/jobs?per_page=100" --jq '
+              .jobs[] | select(.name == "Renovate release age") | [.id, .status, .conclusion] | @tsv')
+            [[ -n "$job" ]] || exit 0
+            read -r id phase result <<< "$job"
+            if [[ "$phase" != completed ]]; then
+              sleep 5
+              continue
+            fi
+            [[ "$result" == failure ]] || exit 0
+            status=$(gh api "$api/runs/$run" --jq .status)
+            [[ "$status" == completed ]] && break
+            sleep 15
+          done
+          gh api --method POST "$api/jobs/$id/rerun"
