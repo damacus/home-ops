@@ -4,15 +4,16 @@ The private endpoint `https://oci-cache.ironstone.casa` serves Docker Hub
 images under `dockerhub/` and GHCR images under `ghcr/`. Zot populates images
 on demand. The gateway accepts registry reads and Zot denies client uploads.
 
-The cache stores OCI data in a dedicated `zot-cache` RustFS bucket on UNAS
-Pool 2. The bucket has a 250 GiB hard quota. Zot cleans up cache entries after
-30 days of inactivity. A separate local OpenEBS volume stores its metadata.
-The local download directory stages upstream content before it is saved to
-RustFS.
+Zot uses a single replica and mounts `unas.ironstone.casa:/zot_cache` over
+NFSv4.1. The dedicated share is on UNAS Storage Pool 2. UniFi Drive enforces
+its 270 GB quota. The Kubernetes claim records 250 GiB for binding. Grant
+read-write access to the cache share only from nodes allowed to run Zot.
+Verify that UID/GID 65532 can write, lock, and rename a test file before adding
+the `storage.ironstone.casa/zot-cache=true` label to that node. The volume
+requires this label, so new nodes can join without needing a cache export.
 
-Provision a login item named `rustfs-zot-cache` in the `home-ops` vault. Use a
-dedicated RustFS access key as **username** and a strong generated key as
-**password**. External Secrets supplies the bucket job and Zot independently.
+Zot checks for unused manifests every six hours and retains images pulled or
+pushed within 30 days. Sync downloads use temporary pod storage.
 
 ## Node rollout
 

@@ -12,7 +12,6 @@ resources:
   - ./rustfs/ks.yaml
   - ./rustfs-iam/ks.yaml
   - ./cinc-registry-buckets/ks.yaml
-  - ./zot-cache-bucket/ks.yaml
   - ./northops-postgres-buckets/ks.yaml
   - ./rustfs-ssd-iam/ks.yaml
   - ./litellm-buckets/ks.yaml

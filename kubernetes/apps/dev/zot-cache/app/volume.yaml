@@ -1,0 +1,42 @@
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: unas-zot-cache-v41
+spec:
+  capacity:
+    storage: 250Gi
+  accessModes: [ReadWriteMany]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  claimRef:
+    namespace: dev
+    name: zot-cache-data-v41
+  mountOptions:
+    - hard
+    - nfsvers=4.1
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: storage.ironstone.casa/zot-cache
+              operator: In
+              values: ["true"]
+  csi:
+    driver: nfs.csi.k8s.io
+    volumeHandle: unas.ironstone.casa#zot_cache#
+    volumeAttributes:
+      server: unas.ironstone.casa
+      share: /zot_cache
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: zot-cache-data-v41
+spec:
+  accessModes: [ReadWriteMany]
+  resources:
+    requests:
+      storage: 250Gi
+  storageClassName: ""
+  volumeName: unas-zot-cache-v41
