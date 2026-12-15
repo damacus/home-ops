@@ -230,6 +230,13 @@
       minimumReleaseAgeBehaviour: "timestamp-required",
     },
     {
+      description: "Keep Paperless on Gotenberg 8 until its PDF/A client supports the v9 API",
+      matchFileNames: ["kubernetes/apps/home-automation/paperless/app/helmrelease.yaml"],
+      matchDatasources: ["docker"],
+      matchPackageNames: ["docker.io/gotenberg/gotenberg", "gotenberg/gotenberg"],
+      allowedVersions: "/^8[.]/",
+    },
+    {
       description: "Allow Home Assistant image updates when GHCR has no timestamp",
       matchDatasources: ["docker"],
       matchPackageNames: ["ghcr.io/home-operations/home-assistant"],
