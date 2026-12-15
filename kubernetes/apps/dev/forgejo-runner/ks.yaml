@@ -1,0 +1,21 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: forgejo-runner
+  namespace: flux-system
+spec:
+  path: ./kubernetes/apps/dev/forgejo-runner/app
+  prune: true
+  wait: true
+  dependsOn:
+    - name: forgejo
+    - name: cilium
+    - name: certificates
+    - name: external-secrets-stores
+  sourceRef:
+    kind: GitRepository
+    name: home-kubernetes
+  interval: 30m
+  retryInterval: 1m
+  timeout: 10m

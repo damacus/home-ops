@@ -17,6 +17,16 @@ spec:
               kubernetes.io/metadata.name: network
           podSelector:
             matchLabels:
+              app.kubernetes.io/instance: forgejo-ci-proxy
+      ports:
+        - port: 3000
+          protocol: TCP
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: network
+          podSelector:
+            matchLabels:
               app.kubernetes.io/name: traefik
       ports:
         - port: 3000

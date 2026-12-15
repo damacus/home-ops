@@ -1,0 +1,128 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: forgejo-runner
+  namespace: forgejo-runner
+spec:
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: forgejo-runner
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    forgejo:
+      url: https://forgejo.ironstone.casa
+      existingSecret: forgejo-runner-registration
+    image:
+      repository: code.forgejo.org/forgejo/runner
+      tag: "13.3.0"
+      digest: sha256:99467ac759767c1e47088d766dc452d70a64cd737b077e9a374cf97927c2f015
+    plugin:
+      image:
+        tag: "13.3.1"
+        digest: sha256:efb3dedcdd60ce99243dd3d560bf1fad2a06bb1f27a689feb9a220b84e3497e2
+    serviceAccount:
+      name: forgejo-runner
+      automount: false
+    rbac:
+      create: false
+    nodeSelector:
+      kubernetes.io/arch: arm64
+    podSecurityContext:
+      seccompProfile:
+        type: RuntimeDefault
+    runnerConfig: |
+      container:
+        docker_host: "-"
+        workdir_parent: shared/workdir
+      log:
+        level: info
+      runner:
+        capacity: 1
+        timeout: 45m
+        shutdown_timeout: 3m
+        labels:
+          - ironstone-arm64:k8s:///config/ironstone-arm64.yaml
+      plugins:
+        k8s:
+          address: unix:///plugin/forgejo-runner-k8s.sock
+          options:
+            namespace: forgejo-jobs
+            image_pull_policy: IfNotPresent
+            services_mode: sidecar
+    podSpecs:
+      ironstone-arm64.yaml: |
+        serviceAccountName: forgejo-job
+        automountServiceAccountToken: false
+        hostAliases:
+          - ip: 10.96.0.240
+            hostnames:
+              - forgejo.ironstone.casa
+        restartPolicy: Never
+        nodeSelector:
+          kubernetes.io/arch: arm64
+        securityContext:
+          seccompProfile:
+            type: RuntimeDefault
+        containers:
+          - name: main
+            image: docker.io/library/node:22-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070
+            securityContext:
+              allowPrivilegeEscalation: false
+            resources:
+              requests:
+                cpu: 100m
+                memory: 256Mi
+                ephemeral-storage: 1Gi
+              limits:
+                cpu: "2"
+                memory: 4Gi
+                ephemeral-storage: 16Gi
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: forgejo-runner
+            patch: |
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: forgejo-runner
+              spec:
+                minReadySeconds: 10
+                strategy:
+                  $patch: replace
+                  type: Recreate
+                template:
+                  spec:
+                    initContainers:
+                      - name: k8s-plugin
+                        volumeMounts:
+                          - name: plugin-api-access
+                            mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+                            readOnly: true
+                    volumes:
+                      - name: plugin-api-access
+                        projected:
+                          sources:
+                            - serviceAccountToken:
+                                path: token
+                                expirationSeconds: 3600
+                            - configMap:
+                                name: kube-root-ca.crt
+                                items:
+                                  - key: ca.crt
+                                    path: ca.crt
+                            - downwardAPI:
+                                items:
+                                  - path: namespace
+                                    fieldRef:
+                                      fieldPath: metadata.namespace

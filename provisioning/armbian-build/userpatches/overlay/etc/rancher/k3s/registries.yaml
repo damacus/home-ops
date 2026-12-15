@@ -1,7 +1,15 @@
 mirrors:
   docker.io:
+    endpoint:
+      - https://oci-cache.ironstone.casa
+    rewrite:
+      "^(.+)$": "dockerhub/$1"
   gcr.io:
   ghcr.io:
+    endpoint:
+      - https://oci-cache.ironstone.casa
+    rewrite:
+      "^(.+)$": "ghcr/$1"
   k8s.gcr.io:
   lscr.io:
   mcr.microsoft.com:

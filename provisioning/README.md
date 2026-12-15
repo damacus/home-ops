@@ -195,6 +195,21 @@ is deliberately manual. Before starting, have all of these prerequisites:
 5. For datastore recovery, a compatible K3s etcd snapshot and its encryption
    material from the same cluster.
 
+Keep a checksum-verified copy of the matching K3s ARM64 binary and official
+`k3s-airgap-images-arm64.tar` outside the UNAS and Ironstone. Refresh the
+supplemental `ironstone-bootstrap-arm64.tar` when the pinned Cilium, kube-vip
+or Flux images change. It holds the ARM64 contents of those upstream image
+references as an OCI archive. Check both archives against the saved SHA-256
+manifest before installing them in `/var/lib/rancher/k3s/agent/images/`
+on a recovery host. Keep old archives outside that import directory.
+
+The supplemental archive covers bootstrap images. Flux still uses the
+configured Git sources, and recovering all applications requires their
+storage, credentials and OCI sources. Verify the bundle in an isolated ARM64
+K3s cluster with no registry access. For a cache outage check, join a clean
+agent with the Zot mirror unreachable and reconcile a workload that has to
+pull from its original upstream.
+
 On one seed host, write a reviewed server config with the stable endpoint and
 the required restore or cluster-initialisation settings, install the token
 out-of-band, restore the snapshot when applicable, and start K3s manually.
