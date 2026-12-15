@@ -28,7 +28,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: reconciler
-              image: docker.io/library/ruby:4.0-alpine@sha256:8ad6909db16ad53b5dc90bb8cc157e5fdd89ba1172798316b95cfd2a61f14b1e
+              image: docker.io/library/ruby:4.0-alpine@sha256:5c1b8955c72cd09f8431591f679368b86c6a9104ba262ea8cefe1ac575d28601
               command:
                 - ruby
                 - /config/reconcile-access-policy.rb
