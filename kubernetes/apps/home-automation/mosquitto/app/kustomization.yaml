@@ -5,6 +5,7 @@ resources:
   - ./helmrelease.yaml
   - ./pvc.yaml
   - ./externalsecret.yaml
+  - mosquitto-egress.yaml
 
 configMapGenerator:
   - name: mosquitto-policy
