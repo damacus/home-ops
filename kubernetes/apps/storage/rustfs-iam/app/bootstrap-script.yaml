@@ -4,6 +4,8 @@ kind: ConfigMap
 metadata:
   name: rustfs-iam-bootstrap
 data:
+  zot-cache.sh: |
+    exec /bin/sh /scripts/bootstrap.sh zot-cache
   bootstrap.sh: |
     #!/bin/sh
     set -eu
