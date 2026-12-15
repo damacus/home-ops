@@ -1,0 +1,163 @@
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: forgejo-job
+  namespace: forgejo-jobs
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: forgejo-runner
+  namespace: forgejo-jobs
+rules:
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["create", "get", "list", "watch", "delete"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["create", "get"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: forgejo-runner
+  namespace: forgejo-jobs
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: forgejo-runner
+subjects:
+  - kind: ServiceAccount
+    name: forgejo-runner
+    namespace: forgejo-runner
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: forgejo-jobs
+  namespace: forgejo-jobs
+spec:
+  limits:
+    - type: Container
+      defaultRequest:
+        cpu: 50m
+        memory: 64Mi
+        ephemeral-storage: 256Mi
+      default:
+        cpu: 500m
+        memory: 512Mi
+        ephemeral-storage: 1Gi
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: forgejo-jobs
+  namespace: forgejo-jobs
+spec:
+  hard:
+    pods: "4"
+    limits.cpu: "4"
+    limits.memory: 6Gi
+    limits.ephemeral-storage: 20Gi
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: forgejo-job-isolation
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods", "pods/ephemeralcontainers"]
+  validations:
+    - expression: has(object.spec.automountServiceAccountToken) && !object.spec.automountServiceAccountToken && object.spec.serviceAccountName == "forgejo-job"
+      message: Forgejo job pods must use the credential-free job service account.
+    - expression: '!has(object.spec.volumes) || object.spec.volumes.all(volume, has(volume.emptyDir))'
+      message: Forgejo job pods may mount only their own temporary volumes.
+    - expression: '!has(object.spec.imagePullSecrets) || size(object.spec.imagePullSecrets) == 0'
+      message: Forgejo job pods may not use shared image pull credentials.
+    - expression: object.spec.containers.all(container, has(container.securityContext) && has(container.securityContext.allowPrivilegeEscalation) && !container.securityContext.allowPrivilegeEscalation)
+      message: Forgejo job containers must disable privilege escalation.
+    - expression: '!has(object.spec.initContainers) || object.spec.initContainers.all(container, has(container.securityContext) && has(container.securityContext.allowPrivilegeEscalation) && !container.securityContext.allowPrivilegeEscalation)'
+      message: Forgejo job init containers must disable privilege escalation.
+    - expression: '!has(object.spec.ephemeralContainers) || size(object.spec.ephemeralContainers) == 0'
+      message: Forgejo job pods cannot add ephemeral containers.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: forgejo-job-isolation
+spec:
+  policyName: forgejo-job-isolation
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: forgejo-jobs
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: forgejo-jobs
+  namespace: forgejo-jobs
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - {port: 53, protocol: UDP}
+        - {port: 53, protocol: TCP}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: network
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: forgejo-ci-proxy
+      ports:
+        - {port: 8443, protocol: TCP}
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 0.0.0.0/8
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 127.0.0.0/8
+              - 169.254.0.0/16
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 198.18.0.0/15
+              - 224.0.0.0/4
+              - 240.0.0.0/4
+      ports:
+        - {port: 80, protocol: TCP}
+        - {port: 443, protocol: TCP}
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: forgejo-jobs-deny-node-access
+  namespace: forgejo-jobs
+spec:
+  endpointSelector: {}
+  egressDeny:
+    - toEntities: [host, remote-node, kube-apiserver]

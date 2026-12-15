@@ -6,6 +6,7 @@ resources:
   - ./externalsecret.yaml
   - ./forgejo-db/ks.yaml
   - ./forgejo/ks.yaml
+  - ./forgejo-runner/ks.yaml
   - ./northops-postgres/ks.yaml
   - ./northbot/ks.yaml
   - ./ironbridge/ks.yaml
@@ -13,6 +14,7 @@ resources:
   - ./namespace.yaml
   - ./cinc-registry-db/ks.yaml
   - ./zot/ks.yaml
+  - ./zot-cache/ks.yaml
   - ./supermarket/ks.yaml
   - ./litellm-db/ks.yaml
   - ./litellm/ks.yaml

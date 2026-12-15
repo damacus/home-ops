@@ -1,0 +1,182 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: forgejo-ci-proxy
+  namespace: network
+data:
+  nginx.conf: |
+    worker_processes auto;
+    pid /tmp/nginx.pid;
+    error_log /dev/stderr warn;
+    events {}
+    http {
+      access_log off;
+      client_body_temp_path /tmp/client_body;
+      proxy_temp_path /tmp/proxy;
+      fastcgi_temp_path /tmp/fastcgi;
+      uwsgi_temp_path /tmp/uwsgi;
+      scgi_temp_path /tmp/scgi;
+
+      server {
+        listen 8443 ssl;
+        server_name forgejo.ironstone.casa;
+        ssl_certificate /etc/forgejo-tls/tls.crt;
+        ssl_certificate_key /etc/forgejo-tls/tls.key;
+        ssl_protocols TLSv1.2 TLSv1.3;
+
+        if ($host != forgejo.ironstone.casa) {
+          return 421;
+        }
+
+        client_max_body_size 0;
+        location / {
+          proxy_pass http://forgejo-http.dev.svc.cluster.local:3000;
+          proxy_http_version 1.1;
+          proxy_set_header Host forgejo.ironstone.casa;
+          proxy_set_header X-Forwarded-Host forgejo.ironstone.casa;
+          proxy_set_header X-Forwarded-Proto https;
+          proxy_set_header X-Forwarded-For $remote_addr;
+          proxy_request_buffering off;
+          proxy_buffering off;
+          proxy_connect_timeout 5s;
+          proxy_read_timeout 300s;
+        }
+      }
+    }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: forgejo-ci-proxy
+  namespace: network
+spec:
+  # Reserved in the static ServiceCIDR range for the job PodSpec host alias.
+  clusterIP: 10.96.0.240
+  selector:
+    app.kubernetes.io/instance: forgejo-ci-proxy
+  ports:
+    - name: https
+      port: 443
+      targetPort: 8443
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: forgejo-ci-proxy
+  namespace: network
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: app-template
+      version: 5.4.0
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsUser: 101
+        runAsGroup: 101
+        fsGroup: 101
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      nodeSelector:
+        kubernetes.io/arch: arm64
+    controllers:
+      main:
+        type: deployment
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/nginx/nginx-unprivileged
+              tag: 1.30-alpine@sha256:4d4a6da0f8f556d28219a23cf9560936a6c340575989adb5446e56847bf74829
+            command: ["nginx", "-c", "/etc/forgejo-proxy/nginx.conf", "-g", "daemon off;"]
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
+            resources:
+              requests:
+                cpu: 20m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+            probes:
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: 8443
+    persistence:
+      config:
+        type: configMap
+        name: forgejo-ci-proxy
+        globalMounts:
+          - path: /etc/forgejo-proxy
+            readOnly: true
+      tls:
+        type: secret
+        name: ironstone-casa-production-tls
+        defaultMode: 416
+        globalMounts:
+          - path: /etc/forgejo-tls
+            readOnly: true
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: forgejo-ci-proxy
+  namespace: network
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: forgejo-ci-proxy
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: forgejo-jobs
+      ports:
+        - {port: 8443, protocol: TCP}
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - {port: 53, protocol: UDP}
+        - {port: 53, protocol: TCP}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: dev
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: forgejo
+              app.kubernetes.io/name: forgejo
+      ports:
+        - {port: 3000, protocol: TCP}
