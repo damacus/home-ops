@@ -235,11 +235,6 @@
       automerge: true,
     },
     {
-      description: "Group production MedTracker upgrades",
-      matchFileNames: ["kubernetes/apps/home/med-tracker/**"],
-      groupName: "MedTracker production",
-    },
-    {
       description: "Auto-merge updates after the release has aged",
       matchPackageNames: ["*"],
       automerge: true,
@@ -288,10 +283,11 @@
       description: "Auto-merge MedTracker releases without an age delay",
       matchDatasources: ["docker"],
       matchPackageNames: ["ghcr.io/damacus/med-tracker"],
+      groupName: "MedTracker production",
       enabled: true,
       automerge: true,
       ignoreTests: false,
-      // Renovate normalises zero to null, which omits the status required by CI.
+      // GHCR supplies no release timestamp. Keep the status required by CI.
       minimumReleaseAge: "1 second",
       minimumReleaseAgeBehaviour: "timestamp-optional",
     },
