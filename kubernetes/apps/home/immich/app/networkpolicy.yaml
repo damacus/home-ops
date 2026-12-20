@@ -1,0 +1,101 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: immich
+specs:
+  - endpointSelector:
+      matchLabels:
+        app.kubernetes.io/instance: immich
+    egress:
+      - toEndpoints:
+          - matchLabels:
+              k8s:io.kubernetes.pod.namespace: kube-system
+              k8s:k8s-app: kube-dns
+        toPorts:
+          - ports:
+              - port: "53"
+                protocol: UDP
+              - port: "53"
+                protocol: TCP
+            rules:
+              dns:
+                - matchPattern: "*"
+  - endpointSelector:
+      matchLabels:
+        app.kubernetes.io/instance: immich
+        app.kubernetes.io/name: server
+    ingress:
+      - fromEndpoints:
+          - matchLabels:
+              k8s:io.kubernetes.pod.namespace: network
+              k8s:app.kubernetes.io/name: traefik
+        toPorts:
+          - ports:
+              - port: "2283"
+                protocol: TCP
+      - fromEndpoints:
+          - matchLabels:
+              k8s:io.kubernetes.pod.namespace: monitoring
+              k8s:app.kubernetes.io/name: vmagent
+        toPorts:
+          - ports:
+              - port: "8081"
+                protocol: TCP
+              - port: "8082"
+                protocol: TCP
+    egress:
+      - toEndpoints:
+          - matchLabels:
+              cnpg.io/cluster: immich-green
+              cnpg.io/podRole: instance
+        toPorts:
+          - ports:
+              - port: "5432"
+                protocol: TCP
+      - toEndpoints:
+          - matchLabels:
+              k8s:io.kubernetes.pod.namespace: database
+              k8s:app.kubernetes.io/instance: redis
+              k8s:app.kubernetes.io/component: master
+        toPorts:
+          - ports:
+              - port: "6379"
+                protocol: TCP
+      - toEndpoints:
+          - matchLabels:
+              app.kubernetes.io/instance: immich
+              app.kubernetes.io/name: machine-learning
+        toPorts:
+          - ports:
+              - port: "3003"
+                protocol: TCP
+      - toFQDNs:
+          - matchName: zitadel.damacus.io
+        toPorts:
+          - ports:
+              - port: "443"
+                protocol: TCP
+  - endpointSelector:
+      matchLabels:
+        app.kubernetes.io/instance: immich
+        app.kubernetes.io/name: machine-learning
+    ingress:
+      - fromEndpoints:
+          - matchLabels:
+              app.kubernetes.io/instance: immich
+              app.kubernetes.io/name: server
+        toPorts:
+          - ports:
+              - port: "3003"
+                protocol: TCP
+    egress:
+      - toFQDNs:
+          - matchName: huggingface.co
+          - matchPattern: "*.huggingface.co"
+          - matchPattern: "*.hf.co"
+          - matchPattern: "*.xethub.hf.co"
+        toPorts:
+          - ports:
+              - port: "443"
+                protocol: TCP

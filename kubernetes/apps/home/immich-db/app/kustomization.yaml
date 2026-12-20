@@ -4,6 +4,7 @@ kind: Kustomization
 namespace: home
 resources:
   - cluster.yaml
+  - database.yaml
   - externalsecret.yaml
   - PrometheusRules.yaml
   - objectstore.yaml

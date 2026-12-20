@@ -12,6 +12,10 @@ spec:
   ingress:
     - fromEndpoints:
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: home
+            k8s:app.kubernetes.io/instance: immich
+            k8s:app.kubernetes.io/name: server
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: home-automation
             k8s:app.kubernetes.io/instance: n8n
             k8s:app.kubernetes.io/name: n8n
