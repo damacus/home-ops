@@ -18,8 +18,7 @@ Do not import historical media during rollout.
    `redis-auth`. Preserve the other fields. The Redis ACL omits Immich when
    that field is absent. Allow External Secrets and Reloader to refresh Redis.
 3. Verify both CNPG replicas are healthy and the latest scheduled backup
-   completed. The database image change rolls both replicas. Check the
-   `immich` Database reports `status.applied` and all four extensions.
+   completed. The database image change rolls both replicas.
 4. Check free space on the UNAS and SSD exports. NFS claim sizes describe
    intended usage and do not reserve NAS space. The library holds originals
    and profiles. Separate SSD claims hold thumbnails, transcoded video and
@@ -27,7 +26,8 @@ Do not import historical media during rollout.
 
 ## Claim the first administrator
 
-The first install leaves the server out of the Service endpoints until an
+After merge, check that the `immich` Database reports `status.applied`
+and all four extensions. The first install leaves the server out of the Service endpoints until an
 administrator exists. Forward the deployment on the operator's own Mac.
 
 ```sh
@@ -52,6 +52,7 @@ video uploads against the shared Traefik websecure request timeout.
 ```sh
 kubectl --context ironstone -n home get database immich -o yaml
 kubectl --context ironstone -n home get pods,pvc -l app.kubernetes.io/instance=immich
+kubectl --context ironstone -n home get pvc immich-library immich-thumbs immich-encoded-video
 kubectl --context ironstone -n home logs deploy/immich-server --tail=100
 kubectl --context ironstone -n home logs deploy/immich-machine-learning --tail=100
 kubectl --context ironstone top nodes
