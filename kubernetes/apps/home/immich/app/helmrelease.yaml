@@ -78,6 +78,8 @@ spec:
                 IMMICH_CONFIG_OAUTH_ISSUER_URL: https://zitadel.damacus.io
                 IMMICH_CONFIG_OAUTH_BUTTON_TEXT: Sign in with Zitadel
                 IMMICH_CONFIG_OAUTH_AUTO_REGISTER: "false"
+                IMMICH_CONFIG_OAUTH_MOBILE_OVERRIDE_ENABLED: "true"
+                IMMICH_CONFIG_OAUTH_MOBILE_REDIRECT_URI: https://photos.ironstone.casa/api/oauth/mobile-redirect
                 IMMICH_CONFIG_SERVER_EXTERNAL_DOMAIN: https://photos.ironstone.casa
                 IMMICH_CONFIG_JOB_THUMBNAIL_GENERATION_CONCURRENCY: "1"
                 IMMICH_CONFIG_JOB_FACE_DETECTION_CONCURRENCY: "1"

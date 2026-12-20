@@ -12,7 +12,10 @@ Do not import historical media during rollout.
    POST and scopes `openid email profile`. Allow the following exact redirects.
    - `https://photos.ironstone.casa/auth/login`
    - `https://photos.ironstone.casa/user-settings`
-   - `app.immich:///oauth-callback`
+   - `https://photos.ironstone.casa/api/oauth/mobile-redirect`
+
+   Immich relays the HTTPS callback to `app.immich:///oauth-callback`
+   on the phone. Keep the mobile override enabled for this web client.
 2. In the home-ops vault, store `client_id` and `client_secret` in
    `zitadel-immich-oidc`. Add a generated password as `immich_password` on
    `redis-auth`. Preserve the other fields. The Redis ACL omits Immich when
