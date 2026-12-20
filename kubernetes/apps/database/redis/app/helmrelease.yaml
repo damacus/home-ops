@@ -35,7 +35,7 @@ spec:
       appendonly yes
       appendfsync everysec
       save ""
-      maxmemory 32mb
+      maxmemory 256mb
       maxmemory-policy noeviction
       aclfile /opt/bitnami/redis/acl/users.acl
     master:
@@ -44,9 +44,9 @@ spec:
       resources:
         requests:
           cpu: 25m
-          memory: 32Mi
-        limits:
           memory: 128Mi
+        limits:
+          memory: 512Mi
       persistence:
         enabled: true
         existingClaim: redis-data

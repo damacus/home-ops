@@ -7,11 +7,7 @@ metadata:
 spec:
   imagePullSecrets:
     - name: ghcr-credentials
-  imageCatalogRef:
-    apiGroup: postgresql.cnpg.io
-    kind: ClusterImageCatalog
-    name: postgresql
-    major: 18
+  imageName: ghcr.io/tensorchord/cloudnative-vectorchord:18.6-1.1.1@sha256:c7672bc011351a587cc292a94aac7eeebb593ed2e120077bd9c9944c9467db93
   instances: 2
   primaryUpdateStrategy: unsupervised
   enablePDB: true
@@ -28,6 +24,8 @@ spec:
   superuserSecret:
     name: immich-db-superuser
   postgresql:
+    shared_preload_libraries:
+      - vchord.so
     parameters:
       max_connections: "100"
       shared_buffers: 256MB
@@ -42,8 +40,8 @@ spec:
         serverName: immich-green
   resources:
     requests:
-      cpu: 100m
-      memory: 256Mi
+      cpu: 200m
+      memory: 512Mi
     limits:
       cpu: 500m
-      memory: 512Mi
+      memory: 1Gi

@@ -15,6 +15,10 @@ spec:
     kind: GitRepository
     name: home-kubernetes
   wait: true
+  healthCheckExprs:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Database
+      current: status.observedGeneration == metadata.generation && status.applied
   interval: 30m
   retryInterval: 1m
   timeout: 5m
