@@ -47,6 +47,9 @@ spec:
           existingClaim: immich-library
     server:
       defaultPodOptions:
+        securityContext:
+          fsGroup: 988
+          fsGroupChangePolicy: OnRootMismatch
         automountServiceAccountToken: false
         imagePullSecrets:
           - name: ghcr-credentials
@@ -121,6 +124,9 @@ spec:
             - path: /data/encoded-video
     machine-learning:
       defaultPodOptions:
+        securityContext:
+          fsGroup: 988
+          fsGroupChangePolicy: OnRootMismatch
         automountServiceAccountToken: false
         imagePullSecrets:
           - name: ghcr-credentials
