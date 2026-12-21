@@ -130,27 +130,11 @@ spec:
         automountServiceAccountToken: false
         imagePullSecrets:
           - name: ghcr-credentials
-        affinity:
-          nodeAffinity:
-            preferredDuringSchedulingIgnoredDuringExecution:
-              - weight: 100
-                preference:
-                  matchExpressions:
-                    - key: kubernetes.io/hostname
-                      operator: In
-                      values: [node-0b0715]
-          podAntiAffinity:
-            preferredDuringSchedulingIgnoredDuringExecution:
-              - weight: 100
-                podAffinityTerm:
-                  namespaces: [home-automation]
-                  topologyKey: kubernetes.io/hostname
-                  labelSelector:
-                    matchLabels:
-                      app.kubernetes.io/instance: frigate
+        nodeSelector:
+          kubernetes.io/hostname: node-0b06df
       controllers:
         main:
-          strategy: Recreate
+          strategy: RollingUpdate
           containers:
             main:
               image:

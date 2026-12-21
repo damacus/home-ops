@@ -67,7 +67,8 @@ applications. It shares memory and Pub/Sub with them. Pause uploads if
 Redis approaches its no-eviction limit. Never flush the shared instance.
 
 CPU inference handles face detection and smart search until Rockchip device
-access is verified. Prefer node-0b0715 and avoid the Frigate host. Before
+access is verified. The worker runs on node-0b06df, away from Frigate.
+The shared model cache lets the old worker serve until its replacement is ready. Before
 switching to [RKNN](https://docs.immich.app/features/ml-hardware-acceleration/),
 check `/sys/kernel/debug/rknpu/version` for 0.9.8 or newer and confirm the
 worker can read `/proc/device-tree/compatible` and access the NPU render
