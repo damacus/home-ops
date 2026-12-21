@@ -125,6 +125,7 @@ spec:
     machine-learning:
       defaultPodOptions:
         securityContext:
+          supplementalGroups: [44, 993] # video and render on node-0b06df
           fsGroup: 988
           fsGroupChangePolicy: OnRootMismatch
         automountServiceAccountToken: false
@@ -132,13 +133,20 @@ spec:
           - name: ghcr-credentials
         nodeSelector:
           kubernetes.io/hostname: node-0b06df
+          rockchip.feature.node.kubernetes.io/rk3588-npu: "true"
       controllers:
         main:
           strategy: RollingUpdate
           containers:
             main:
               image:
-                tag: v4.0.0@sha256:bf48002b2d1a0e0a63fd4c9d9f43e554fc92c3f488bcf11952f3efe33fb5ca87
+                tag: v4.0.0-rknn@sha256:184d9fd969d6ad02e09d4dce1c76115b123f51c68acc58fbe0cb47b1b4a1951c
+              # RKNN needs the unmasked device tree and access to the NPU.
+              securityContext:
+                privileged: true
+                runAsNonRoot: true
+                runAsUser: 977
+                runAsGroup: 988
               resources:
                 requests:
                   cpu: 500m
@@ -147,6 +155,12 @@ spec:
                   cpu: "2"
                   memory: 4Gi
       persistence:
+        dri:
+          type: hostPath
+          hostPath: /dev/dri
+          hostPathType: Directory
+          globalMounts:
+            - path: /dev/dri
         cache:
           type: persistentVolumeClaim
           storageClass: nfs-csi-ssd-v41

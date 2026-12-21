@@ -66,15 +66,17 @@ pressure and Frigate latency. Redis DB 4 separates the queue from other
 applications. It shares memory and Pub/Sub with them. Pause uploads if
 Redis approaches its no-eviction limit. Never flush the shared instance.
 
-CPU inference handles face detection and smart search until Rockchip device
-access is verified. The worker runs on node-0b06df, away from Frigate.
-The shared model cache lets the old worker serve until its replacement is ready. Before
-switching to [RKNN](https://docs.immich.app/features/ml-hardware-acceleration/),
-check `/sys/kernel/debug/rknpu/version` for 0.9.8 or newer and confirm the
-worker can read `/proc/device-tree/compatible` and access the NPU render
-device. A node label alone does not grant device access. Verify the logs
-show `Loaded RKNN model` during a face detection job. Return to the pinned
-CPU image if model loading fails.
+The [RKNN worker](https://docs.immich.app/features/ml-hardware-acceleration/)
+is pinned to node-0b06df and cannot fail over automatically. Only the ML
+container runs privileged to expose the device tree and NPU. This grants
+broad host access even though it runs as the cache owner without a service
+account token. The shared cache allows rolling updates.
+
+Check `/sys/module/rknpu/version` for 0.9.8 or newer and confirm the worker
+can read `/proc/device-tree/compatible` and open the NPU under `/dev/dri`.
+Verify `Loaded RKNN model` in the worker logs during inference. If model
+loading fails, revert the RKNN change in Git to restore the CPU image and
+remove the privilege, device mount, supplemental groups and NPU selector.
 
 For rollback, stop uploads and suspend the application release before
 changing its image. Retain the database and media claims. Never switch the
