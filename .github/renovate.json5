@@ -256,10 +256,13 @@
       automerge: false,
     },
     {
-      description: "Keep the Ledger memory hotfix until it has a catalogue release",
+      description: "Move the Ledger hotfix only to the reviewed v0.1.1 release",
+      matchFileNames: ["kubernetes/apps/home/ledger/app/resources.yaml"],
       matchDepNames: ["forgejo.ironstone.casa/damacus/usage-ledger"],
       matchCurrentValue: "hotfix-c330e9e",
-      enabled: false,
+      versioning: "regex:^(?:hotfix-c330e9e|v?(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+))$",
+      allowedVersions: "/^v0[.]1[.]1$/",
+      automerge: false,
     },
     {
       description: "Allow Home Assistant image updates when GHCR has no timestamp",
