@@ -337,6 +337,8 @@ spec:
       app:
         annotations:
           external-dns.alpha.kubernetes.io/target: "traefik-int.ironstone.casa"
+          # Synthetic requests through the interceptor wake all four deployments.
+          gatus.home-operations.com/enabled: "false"
         parentRefs:
           - name: traefik-internal
             namespace: network
