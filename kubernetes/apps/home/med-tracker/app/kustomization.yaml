@@ -7,4 +7,3 @@ resources:
   - loco-integrations.yaml
   - dmd-storage.secret.sops.yaml
   - networkpolicy.yaml
-  - storage-pvc.yaml
