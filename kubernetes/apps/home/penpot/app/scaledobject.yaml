@@ -8,7 +8,7 @@ spec:
     name: penpot-frontend
   minReplicaCount: 0
   maxReplicaCount: 1
-  cooldownPeriod: 1800
+  cooldownPeriod: 300
   triggers:
     - type: external-push
       metadata:
@@ -24,7 +24,7 @@ spec:
     name: penpot-backend
   minReplicaCount: 0
   maxReplicaCount: 1
-  cooldownPeriod: 1800
+  cooldownPeriod: 300
   triggers:
     - type: external-push
       metadata:
@@ -40,7 +40,7 @@ spec:
     name: penpot-exporter
   minReplicaCount: 0
   maxReplicaCount: 1
-  cooldownPeriod: 1800
+  cooldownPeriod: 300
   triggers:
     - type: external-push
       metadata:
@@ -56,7 +56,7 @@ spec:
     name: penpot-mcp
   minReplicaCount: 0
   maxReplicaCount: 1
-  cooldownPeriod: 1800
+  cooldownPeriod: 300
   triggers:
     - type: external-push
       metadata:
