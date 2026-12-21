@@ -38,6 +38,11 @@ spec:
 
     chunksCache:
       allocatedMemory: 2048
+      allocatedCPU: 50m
+
+    resultsCache:
+      allocatedMemory: 128
+      allocatedCPU: 25m
 
     loki:
       # Single tenant mode
