@@ -95,6 +95,8 @@ specs:
           - matchPattern: "*.huggingface.co"
           - matchPattern: "*.hf.co"
           - matchPattern: "*.xethub.hf.co"
+          # The single-label *.hf.co wildcard does not cover this Xet download edge.
+          - matchName: us.aws.cdn.hf.co
         toPorts:
           - ports:
               - port: "443"
