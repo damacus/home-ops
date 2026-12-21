@@ -26,6 +26,23 @@ spec:
 
   values:
     defaultPodOptions:
+      affinity:
+        # Keep the pinned RKNN worker's node free even while it is offline.
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values: [node-0b06df]
+        # The scheduler also checks existing pods' rules when Immich starts later.
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              namespaces: [home]
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/instance: immich
       imagePullSecrets:
         - name: ghcr-credentials
       securityContext:
