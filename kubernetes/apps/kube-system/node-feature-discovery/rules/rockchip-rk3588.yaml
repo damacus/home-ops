@@ -20,7 +20,8 @@ spec:
       labels:
         rockchip.feature.node.kubernetes.io/npu: "true"
       matchFeatures:
-        - feature: kernel.loadedmodule
+        # enabledmodule includes both built-in and dynamically loaded drivers.
+        - feature: kernel.enabledmodule
           matchExpressions:
             rknpu: { op: Exists }
 
@@ -33,6 +34,6 @@ spec:
           matchExpressions:
             vendor: { op: In, value: ["1d87"] }
             device: { op: In, value: ["3588"] }
-        - feature: kernel.loadedmodule
+        - feature: kernel.enabledmodule
           matchExpressions:
             rknpu: { op: Exists }
