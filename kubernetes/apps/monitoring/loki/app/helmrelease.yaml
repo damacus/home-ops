@@ -36,6 +36,9 @@ spec:
     # Deploy in Single Binary mode
     deploymentMode: SingleBinary
 
+    chunksCache:
+      allocatedMemory: 2048
+
     loki:
       # Single tenant mode
       auth_enabled: false
