@@ -1,0 +1,21 @@
+---
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: ghtlyin
+  namespace: storage
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  name: ghtlyin
+  cron: "0 6 * * ?"
+  task: backup
+  groups:
+    - default
+  concurrency: 3
+  parameters:
+    full-backup-interval: "7"
+  retain: 2
+  retainAge: 0s
+  retentionPolicy: count-based
+  labels: {}

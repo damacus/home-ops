@@ -5,6 +5,7 @@ resources:
   - interceptorroute.yaml
   - scaledobject.yaml
   - ./backuptarget.yaml
+  - ./recurringjob.yaml
   - ./externalsecret.yaml
   - ./HelmRelease.yaml
   - ./httproute.yaml
