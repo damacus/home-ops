@@ -51,7 +51,7 @@ spec:
             seccompProfile: {type: RuntimeDefault}
           containers:
             - name: publisher
-              image: ruby:4.0.10-alpine@sha256:28e16c8699fb5e9f955b94b3da2e866235e25e56652c66c0cd409625ed235278
+              image: ruby:4.0.10-alpine@sha256:2683bb75460193a2a7c3bb63189929587a224bcdeeb01247361350a588969208
               command: [ruby, /scripts/publish.rb]
               resources:
                 requests: {cpu: 10m, memory: 32Mi}
