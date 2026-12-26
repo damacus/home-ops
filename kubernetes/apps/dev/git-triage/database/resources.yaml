@@ -34,12 +34,7 @@ spec:
     podAntiAffinityType: required
   monitoring:
     enablePodMonitor: true
-  plugins:
-    - name: barman-cloud.cloudnative-pg.io
-      isWALArchiver: true
-      parameters:
-        barmanObjectName: git-triage-store
-        serverName: git-triage
+  plugins: []
   resources:
     requests:
       cpu: 50m
@@ -77,6 +72,7 @@ metadata:
   name: git-triage
   namespace: dev
 spec:
+  suspend: true
   schedule: "0 15 1 * * *"
   backupOwnerReference: self
   method: plugin

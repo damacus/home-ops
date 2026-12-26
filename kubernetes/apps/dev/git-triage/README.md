@@ -13,8 +13,17 @@ application and route. Each PostgreSQL instance requests 75 GiB on its own node
 with `openebs-hostpath`. Check free space on both nodes before replacing an
 instance. The storage class does not support in-place expansion.
 
-CNPG archives WAL and stores daily backups under `git-triage/` in the existing
-CNPG RustFS bucket. The database Kustomization does not prune database resources.
+Git Triage runs without continuous WAL uploads or scheduled database backups.
+Both local instances still use PostgreSQL streaming replication. If both disks
+fail, rebuild the database and reconnect the providers. GitHub and GitLab can
+resupply available upstream data. Local decisions, rules, snoozes, credentials
+and preferences can be lost.
+
+Keep the existing ObjectStore and suspended ScheduledBackup. Existing objects
+under `git-triage/` remain subject to retention. To resume protection, configure
+the Barman Cloud WAL plugin with a fresh archive destination, verify uploads
+and take a new base backup before resuming the schedule. Recovery cannot cross
+the gap in the archive.
 
 The pre-existing `dev` Secrets `git-triage-runtime-db`, `git-triage-runtime`, and
 `git-triage-migration` contain the database login, application signing/encryption
