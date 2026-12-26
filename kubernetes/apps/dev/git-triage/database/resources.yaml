@@ -27,8 +27,11 @@ spec:
         passwordSecret:
           name: git-triage-runtime-db
   storage:
-    size: 5Gi
-    storageClass: longhorn
+    size: 75Gi
+    storageClass: openebs-hostpath
+    resizeInUseVolumes: false
+  affinity:
+    podAntiAffinityType: required
   monitoring:
     enablePodMonitor: true
   plugins:
