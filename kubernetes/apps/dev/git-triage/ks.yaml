@@ -10,7 +10,7 @@ spec:
   prune: false
   dependsOn:
     - name: cloudnative-pg
-    - name: longhorn
+    - name: openebs
     - name: rustfs
   sourceRef:
     kind: GitRepository

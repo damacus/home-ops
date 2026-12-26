@@ -8,10 +8,13 @@ The image is built and published by the Git Triage GitHub CI workflow after its
 application and browser jobs pass on main. Use the digest recorded by that job;
 never publish or deploy a workstation-built image. The GHCR package is public.
 
-Flux deploys three stages: the dedicated CNPG database on Longhorn, the migration
-Job, then the application and route. CNPG WAL archiving and daily backups use an
-isolated `git-triage/` prefix in the existing CNPG RustFS bucket. The database
-Kustomization does not prune database resources.
+Flux deploys the CNPG database first, then the migration Job, and finally the
+application and route. Each PostgreSQL instance requests 75 GiB on its own node
+with `openebs-hostpath`. Check free space on both nodes before replacing an
+instance. The storage class does not support in-place expansion.
+
+CNPG archives WAL and stores daily backups under `git-triage/` in the existing
+CNPG RustFS bucket. The database Kustomization does not prune database resources.
 
 The pre-existing `dev` Secrets `git-triage-runtime-db`, `git-triage-runtime`, and
 `git-triage-migration` contain the database login, application signing/encryption
