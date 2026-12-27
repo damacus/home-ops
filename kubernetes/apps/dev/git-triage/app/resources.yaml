@@ -51,6 +51,7 @@ spec:
             - {name: PHX_SERVER, value: "true"}
             - {name: ERL_FLAGS, value: "+S 2:2 +Q 65536"}
             - {name: PHX_HOST, value: git-triage.ironstone.casa}
+            - {name: GIT_TRIAGE_PRUNE_HISTORY, value: "true"}
             - {name: PORT, value: "4000"}
             - {name: APP_BIND_IP, value: 0.0.0.0}
             - {name: CONTAINER_PROXY_ONLY, value: "true"}
