@@ -17,7 +17,11 @@ module HomeOps
       def cnpg_backups
         backups = items('get', 'backups.postgresql.cnpg.io', '-A').group_by { |b| "#{b.dig('metadata', 'namespace')}/#{b.dig('spec', 'cluster', 'name')}" }
         clusters = items('get', 'clusters.postgresql.cnpg.io', '-A')
-        schedules = items('get', 'scheduledbackups.postgresql.cnpg.io', '-A').map { |s| "#{s.dig('metadata', 'namespace')}/#{s.dig('spec', 'cluster', 'name')}" }
+        schedules = items('get', 'scheduledbackups.postgresql.cnpg.io', '-A').filter_map do |schedule|
+          next if schedule.dig('spec', 'suspend') == true
+
+          "#{schedule.dig('metadata', 'namespace')}/#{schedule.dig('spec', 'cluster', 'name')}"
+        end
         bad, details = [], []
         clusters.each do |c|
           key = object_name(c)
@@ -26,7 +30,7 @@ module HomeOps
             next
           end
           unless schedules.include?(key)
-            details << "#{key}: no ScheduledBackup configured, backup/WAL check skipped"
+            details << "#{key}: no active ScheduledBackup configured, backup/WAL check skipped"
             next
           end
           list = (backups[key] || []).sort_by do |b|
