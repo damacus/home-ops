@@ -19,11 +19,11 @@ fail, rebuild the database and reconnect the providers. GitHub and GitLab can
 resupply available upstream data. Local decisions, rules, snoozes, credentials
 and preferences can be lost.
 
-Keep the existing ObjectStore and suspended ScheduledBackup. Existing objects
-under `git-triage/` remain subject to retention. To resume protection, configure
-the Barman Cloud WAL plugin with a fresh archive destination, verify uploads
-and take a new base backup before resuming the schedule. Recovery cannot cross
-the gap in the archive.
+Existing backups remain under `git-triage/` in RustFS. Keep them for
+recovery to the last valid point before the WAL gap. To restore protection,
+configure the Barman Cloud WAL plugin with a fresh archive destination,
+verify uploads, and take a new base backup before creating a new schedule.
+Recovery cannot cross the gap in the archive.
 
 The pre-existing `dev` Secrets `git-triage-runtime-db`, `git-triage-runtime`, and
 `git-triage-migration` contain the database login, application signing/encryption
