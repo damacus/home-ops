@@ -271,6 +271,15 @@
       minimumReleaseAgeBehaviour: "timestamp-optional",
     },
     {
+      description: "Review Frigate image updates even when GHCR has no timestamp",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/blakeblackshear/frigate"],
+      minimumReleaseAgeBehaviour: "timestamp-optional",
+      automerge: false,
+      pinDigests: true,
+      digest: { enabled: true },
+    },
+    {
       description: "Pin public GHCR images and review updates when tags lack timestamps",
       matchDatasources: ["docker"],
       matchPackageNames: [
