@@ -285,7 +285,7 @@
       digest: { enabled: true },
     },
     {
-      description: "Pin and review UniFi Release Announcer and K8s Reflecto image updates",
+      description: "Pin public GHCR images and require review",
       matchDatasources: ["docker"],
       matchPackageNames: [
         "ghcr.io/damacus/unifi-release-announcer",
