@@ -5,3 +5,4 @@ namespace: home-automation
 resources:
   - HelmRelease.yaml
   - networkpolicy-egress.yaml
+  - networkpolicy.yaml
