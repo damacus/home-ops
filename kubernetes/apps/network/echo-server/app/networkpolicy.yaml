@@ -1,0 +1,21 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: echo-server
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: echo-server
+      app.kubernetes.io/instance: echo-server
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+              app.kubernetes.io/instance: traefik-network
+      ports:
+        - protocol: TCP
+          port: 8080
+  egress: []

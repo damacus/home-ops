@@ -265,19 +265,32 @@
       automerge: false,
     },
     {
-      description: "Allow Home Assistant image updates when GHCR has no timestamp",
+      description: "Allow updates for selected GHCR images when tags lack timestamps",
       matchDatasources: ["docker"],
-      matchPackageNames: ["ghcr.io/home-operations/home-assistant"],
+      matchPackageNames: [
+        "ghcr.io/blakeblackshear/frigate",
+        "ghcr.io/damacus/k8s-reflecto-rs",
+        "ghcr.io/damacus/med-tracker",
+        "ghcr.io/damacus/unifi-release-announcer",
+        "ghcr.io/home-operations/home-assistant",
+      ],
       minimumReleaseAgeBehaviour: "timestamp-optional",
     },
     {
-      description: "Pin public GHCR images and review updates when tags lack timestamps",
+      description: "Auto-merge digest-pinned Frigate image updates",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/blakeblackshear/frigate"],
+      automerge: true,
+      pinDigests: true,
+      digest: { enabled: true },
+    },
+    {
+      description: "Pin public GHCR images and require review",
       matchDatasources: ["docker"],
       matchPackageNames: [
         "ghcr.io/damacus/unifi-release-announcer",
         "ghcr.io/damacus/k8s-reflecto-rs",
       ],
-      minimumReleaseAgeBehaviour: "timestamp-optional",
       automerge: false,
       pinDigests: true,
       digest: { enabled: true },
@@ -293,7 +306,6 @@
       ignoreTests: false,
       // GHCR supplies no release timestamp. Keep the status required by CI.
       minimumReleaseAge: "1 second",
-      minimumReleaseAgeBehaviour: "timestamp-optional",
     },
   ],
 }
