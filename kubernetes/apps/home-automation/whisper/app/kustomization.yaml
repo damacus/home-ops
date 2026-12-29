@@ -6,3 +6,4 @@ resources:
   - HelmRelease.yaml
   - pvc.yaml
   - nfs-v41.yaml
+  - networkpolicy.yaml

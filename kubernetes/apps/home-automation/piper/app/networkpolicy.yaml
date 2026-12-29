@@ -1,0 +1,20 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: wyoming-piper-ingress
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: wyoming-piper
+      app.kubernetes.io/instance: wyoming-piper
+  ingress:
+    # Home Assistant uses host networking and can move between nodes.
+    # This also trusts other host processes and node-translated traffic.
+    - fromEntities:
+        - host
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "10200"
+              protocol: TCP

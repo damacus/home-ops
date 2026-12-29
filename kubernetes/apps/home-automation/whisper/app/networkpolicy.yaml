@@ -1,0 +1,42 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: wyoming-whisper
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: wyoming-whisper
+      app.kubernetes.io/instance: wyoming-whisper
+  ingress:
+    # Home Assistant uses host networking and can move between nodes.
+    # This also trusts other host processes and node-translated traffic.
+    - fromEntities:
+        - host
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "10300"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: "*"
+    # Initial model download and Hugging Face storage redirects.
+    - toFQDNs:
+        - matchName: huggingface.co
+        - matchPattern: "*.huggingface.co"
+        - matchPattern: "*.xethub.hf.co"
+        - matchPattern: "*.aws.cdn.hf.co"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
