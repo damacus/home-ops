@@ -1,0 +1,75 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: sandbox-api-egress
+  namespace: n8n-sandbox
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: n8n-sandbox-service
+      app.kubernetes.io/component: api
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/instance: n8n-sandbox-service
+            app.kubernetes.io/component: privileged-runner
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+            - port: "9091"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: sandbox-runner-egress
+  namespace: n8n-sandbox
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: n8n-sandbox-service
+      app.kubernetes.io/component: privileged-runner
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/instance: n8n-sandbox-service
+            app.kubernetes.io/component: api
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 0.0.0.0/8
+            - 10.0.0.0/8
+            - 100.64.0.0/10
+            - 127.0.0.0/8
+            - 169.254.0.0/16
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+            - 198.18.0.0/15
+            - 224.0.0.0/4
+            - 240.0.0.0/4
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
