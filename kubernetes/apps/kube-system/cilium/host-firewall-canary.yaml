@@ -1,0 +1,51 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: ironstone-host-canary
+spec:
+  nodeSelector:
+    matchLabels:
+      ironstone.casa/host-firewall: canary
+  enableDefaultDeny:
+    ingress: false
+    egress: false
+  ingressDeny:
+    - fromCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+            - 169.254.0.0/16
+            - 100.64.0.0/10
+      toPorts:
+        - ports:
+            - port: "8123"
+              protocol: TCP
+            - port: "6052"
+              protocol: TCP
+            - port: "5580"
+              protocol: TCP
+            - port: "9100"
+              protocol: TCP
+            - port: "19809"
+              protocol: TCP
+            - port: "29644"
+              protocol: TCP
+            - port: "9962"
+              protocol: TCP
+            - port: "9963"
+              protocol: TCP
+            - port: "9964"
+              protocol: TCP
+            - port: "9965"
+              protocol: TCP
+            - port: "4244"
+              protocol: TCP
+            - port: "9234"
+              protocol: TCP
+            - port: "9879"
+              protocol: TCP
+            - port: "10256"
+              protocol: TCP
