@@ -65,11 +65,7 @@ spec:
     service:
       app:
         controller: openwakeword
-        type: LoadBalancer
-        annotations:
-          lbipam.cilium.io/ips: "192.168.3.235"
-        labels:
-          network.ironstone.casa/advertisement: bgp
+        type: ClusterIP
         ports:
           whisper:
             enabled: true

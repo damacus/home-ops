@@ -71,11 +71,7 @@ spec:
     service:
       app:
         controller: whisper
-        type: LoadBalancer
-        annotations:
-          lbipam.cilium.io/ips: "192.168.3.232"
-        labels:
-          network.ironstone.casa/advertisement: bgp
+        type: ClusterIP
         ports:
           whisper:
             enabled: true
