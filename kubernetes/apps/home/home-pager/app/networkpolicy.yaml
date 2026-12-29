@@ -1,0 +1,14 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: home-pager
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: home-pager
+      app.kubernetes.io/instance: home-pager
+  policyTypes: [Ingress, Egress]
+  # ClusterIP only. No route or application caller is configured.
+  ingress: []
+  egress: []
