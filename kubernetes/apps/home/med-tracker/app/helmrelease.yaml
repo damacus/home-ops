@@ -55,7 +55,7 @@ spec:
             # All processes and database Jobs use the same release image.
             image: &image
               repository: ghcr.io/damacus/med-tracker
-              tag: 0.6.24@sha256:c9467c3ae8a26b02baae18b155d6a04e86d3955350e998cd5aa9f5431b2d921d
+              tag: 0.6.25@sha256:d03a3f75832e3fac8db0d6ff67bf35e48196fca660693c1da09d49a43bfdad5c
             args: [start, --environment, production]
             # Runtime gets only the restricted database login and integration settings.
             envFrom: &runtimeSecrets
