@@ -19,8 +19,10 @@ spec:
       retries: 3
   upgrade:
     cleanupOnFail: true
+    # Schema upgrades require a coordinated restore on failure.
     remediation:
-      retries: 3
+      retries: 0
+      remediateLastFailure: false
   values:
     defaultPodOptions:
       nodeSelector:
@@ -42,6 +44,8 @@ spec:
     controllers:
       app:
         type: deployment
+        # Never serve old and new authentication handlers together.
+        strategy: Recreate
         replicas: 3
         annotations:
           reloader.stakater.com/auto: "true"
@@ -52,12 +56,34 @@ spec:
           app:
             image:
               repository: ghcr.io/damacus/cinc-boxes
-              tag: sha-0133f9c1c33a035da9872c6a7ac5550a580ca1c6@sha256:3d288fe6533f2e66bc7237b79fa773a3bec9e6d69c1ced5a5b7ff7c03567c51b
+              tag: sha-df7d5ab50b42307e95ee3a7622738bc94ed32dc5@sha256:87eb7f53c1e184313f237dfb0ad2434788043acf54e07289311a2a8bf521a396
             env:
               BOX_PUBLIC_ORIGIN: https://boxes.ironstone.casa
+              BOX_ADMIN_IDS: "github:40786"
+              BOX_REQUIRE_AUTH: "true"
               BOX_UPLOAD_ORIGIN: https://boxes.ironstone.casa:9443
               BOX_S3_BUCKET: cinc-boxes
               BOX_S3_ENDPOINT: http://rustfs.storage.svc.cluster.local:9000
+              BOX_GITHUB_CLIENT_ID:
+                valueFrom:
+                  secretKeyRef:
+                    name: cinc-boxes-runtime
+                    key: BOX_GITHUB_CLIENT_ID
+              BOX_GITHUB_CLIENT_SECRET:
+                valueFrom:
+                  secretKeyRef:
+                    name: cinc-boxes-runtime
+                    key: BOX_GITHUB_CLIENT_SECRET
+              BOX_GITLAB_CLIENT_ID:
+                valueFrom:
+                  secretKeyRef:
+                    name: cinc-boxes-runtime
+                    key: BOX_GITLAB_CLIENT_ID
+              BOX_GITLAB_CLIENT_SECRET:
+                valueFrom:
+                  secretKeyRef:
+                    name: cinc-boxes-runtime
+                    key: BOX_GITLAB_CLIENT_SECRET
               DATABASE_URL:
                 valueFrom:
                   secretKeyRef:
@@ -77,14 +103,20 @@ spec:
                 cpu: 25m
                 memory: 128Mi
             probes:
-              liveness: &health
+              liveness:
                 enabled: true
                 custom: true
                 spec:
                   httpGet:
                     path: /health
                     port: 4174
-              readiness: *health
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/catalogue?limit=1
+                    port: 4174
     service:
       app:
         controller: app
