@@ -5,7 +5,7 @@ import { mkdtempSync, symlinkSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { syncCatalog } from "../kubernetes/apps/dev/grounded-docs/app/sync.mjs";
+import { readCatalogueOutput, syncCatalog } from "../kubernetes/apps/dev/grounded-docs/app/sync.mjs";
 
 const source = {
   library: "rails-guides", version: "8.1.4",
@@ -118,4 +118,10 @@ test("an unavailable or malformed catalogue response never starts a scrape", () 
     assert.throws(() => syncCatalog([source], () => { calls += 1; return response; }));
     assert.equal(calls, 1);
   }
+});
+
+test("an immediately exiting CLI returns the entire large catalogue", () => {
+  const child = 'process.stdout.write(JSON.stringify(Array(4096).fill("a-library-with-a-long-name"))); process.exit(0);';
+  const catalogue = JSON.parse(readCatalogueOutput(process.execPath, ["-e", child], 5000));
+  assert.equal(catalogue.length, 4096);
 });
